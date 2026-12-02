@@ -11,6 +11,18 @@ Downgrades are not supported.
 :::info
 Please read this section [Upgrading the Control Plane](Day2/Upgrading-the-Control-Plane.md) for more information how to upgrade.
 ::::
+## Release Notes - CCX - v1.58.2
+Release date: 02-12-2026
+CMON version: 2.4.0-27849
+
+### Improvements
+- OpenStack: TLS certificate verification of the OpenStack API endpoints (Keystone, Nova, Cinder, Neutron) can be turned off for clouds whose endpoints use a certificate from a private CA. Set `<CLOUD>_INSECURE_SSL=true` in the cloud secret or `insecure_ssl` in the vendor config; the secret overrides the config. Verification stays on by default
+- Datastore nodes install fluent-bit from the Severalnines vendor mirror, with `packages.fluentbit.io` as a fallback, so an outage of the upstream repository no longer fails deployments and node additions
+
+### Bugs
+- Adding a node failed when reverse DNS resolution was slow
+- Purging a deleted datastore failed with `x509: certificate signed by unknown authority` when a custom OpenStack CA was mounted through `ccx.services.stores_service.extraVolumes`/`extraVolumeMounts`: these volumes were mounted in `ccx-stores` and `ccx-runner-service` but not in `ccx-state-worker`, which they now also reach
+
 ## Release Notes - CCX - v1.58.1
 Release date: 20-11-2026
 
