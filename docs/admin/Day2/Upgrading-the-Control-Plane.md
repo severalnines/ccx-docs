@@ -42,17 +42,30 @@ Before upgrading, run through the following:
    mysqldump -h <mysql-host> -P 3306 -u <user> -p \
      --single-transaction --routines --events --set-gtid-purged=OFF cmon \
      > cmon_backup_$(date +%Y%m%d).sql
-   ```
-   `--set-gtid-purged=OFF` lets the dump load back into a running InnoDB cluster during a rollback. Leave it out if your cmon database is MariaDB.
 
-4. **Back up the CCX PostgreSQL databases** — ccx-backend stores datastore metadata, credentials, and user data in seven PostgreSQL databases. Dump each of them from your PostgreSQL instance:
+   # The last line must be "-- Dump completed on ..."
+   tail -n 1 cmon_backup_*.sql
+   ```
+   - `--set-gtid-purged=OFF` lets the dump load back into a running InnoDB cluster during a rollback. Leave it out if your cmon database is MariaDB.
+   - With ccxdeps, `<mysql-host>` is the `ccxdeps` Service. From outside the cluster, run `kubectl -n ccx port-forward svc/ccxdeps 3306:3306` and use `127.0.0.1`.
+   - Don't pipe the dump out through `kubectl exec ... mysqldump > file`. The stream can be cut off while `kubectl` still exits 0, which leaves you with a truncated backup. Always check the last line.
+
+4. **Back up the CCX PostgreSQL databases** — ccx-backend stores datastore metadata, credentials, and user data in several PostgreSQL databases (`ccx`, `ccx_backup`, `ccx_deployer`, `ccx_vpc`, `ccx_keycloak` and others, depending on the version and the features in use). List them on the server and dump each one:
    ```bash
    # Set PGPASSWORD or use ~/.pgpass, otherwise pg_dump asks for the password once per database
-   for db in ccx ccx_backup userdb ccx_deployer ccx_notification ccx_projects ccx_vpc; do
+   DBS=$(psql -h <postgres-host> -U <user> -d postgres -At \
+     -c "SELECT datname FROM pg_database WHERE NOT datistemplate AND datname <> 'postgres'")
+
+   for db in $DBS; do
      pg_dump -h <postgres-host> -U <user> -d "$db" \
        > "ccx_postgres_${db}_$(date +%Y%m%d).sql"
    done
+
+   # Every file must contain "PostgreSQL database dump complete"
+   grep -L 'PostgreSQL database dump complete' ccx_postgres_*.sql
    ```
+   - Use `pg_dump` and `psql` of the **same major version as the server** (`psql -At -c 'SHOW server_version'`). A newer `pg_dump` writes settings that an older server rejects on restore. For example, `pg_dump` 17 adds `SET transaction_timeout`, which PostgreSQL 14 doesn't know. To match versions, you can run the client from the official image, for example `docker run --rm -i --network host -e PGPASSWORD postgres:14 pg_dump ...`.
+   - With ccxdeps, the `acid-ccx` Service has no pod selector, so it can't be port-forwarded. From outside the cluster, port-forward the primary pod instead: `kubectl -n ccx port-forward pod/acid-ccx-0 5432:5432`.
 
 5. **Back up the Kubernetes resources CCX manages** — some CCX state is not in either database. It lives as Kubernetes objects in the CCX namespace, and a failed upgrade or a rollback can leave them changed or missing:
 
@@ -167,7 +180,7 @@ kubectl get pods -n ccx
 
 # cmon is healthy — should return "Ok"
 kubectl exec -n ccx cmon-0 -c cmon -- \
-  curl -sk 'https://localhost:9501/v2/controller?operation=ping' | grep -o '"request_status":"[^"]*"'
+  curl -sk 'https://localhost:9501/v2/controller?operation=ping' | grep -o '"request_status": *"[^"]*"'
 
 # No failed jobs (ccx-migrate is deleted automatically when it succeeds)
 kubectl get jobs -n ccx
@@ -202,7 +215,7 @@ A rollback is not a downgrade. The previous chart version can't run against a da
 You need these backups from the pre-upgrade checklist:
 
 - The cmon database dump (`cmon_backup_<date>.sql`)
-- The seven CCX PostgreSQL dumps (`ccx_postgres_<db>_<date>.sql`)
+- The CCX PostgreSQL dumps, one per database (`ccx_postgres_<db>_<date>.sql`)
 - The Kubernetes resource backup (`ccx-k8s-backup-<date>/`)
 - The Helm revision numbers of `ccx` and `ccxdeps` before the upgrade
 
@@ -252,16 +265,22 @@ mysql -h <mysql-host> -P 3306 -u <user> -p cmon \
 Drop each migrated database, re-create it with the same owner, and load its pre-upgrade dump. `WITH (FORCE)` needs PostgreSQL 13 or later:
 
 ```bash
-for db in ccx ccx_backup userdb ccx_deployer ccx_notification ccx_projects ccx_vpc; do
+DATE=<date>   # date suffix of the dump files, for example 20261202
+
+for f in ccx_postgres_*_"$DATE".sql; do
+  db=${f#ccx_postgres_}; db=${db%_"$DATE".sql}
+
   psql -h <postgres-host> -U <superuser> -d postgres \
     -c "DROP DATABASE IF EXISTS $db WITH (FORCE);" \
-    -c "CREATE DATABASE $db OWNER <ccx-db-owner>;"
+    -c "CREATE DATABASE $db OWNER <ccx-db-owner> TEMPLATE template0;"
 
-  psql -h <postgres-host> -U <superuser> -d "$db" -v ON_ERROR_STOP=1 \
-    -f "ccx_postgres_${db}_<date>.sql"
+  psql -h <postgres-host> -U <superuser> -d "$db" -v ON_ERROR_STOP=1 -q \
+    -f "$f" > /dev/null || echo "RESTORE FAILED: $db"
 done
 ```
 
+- `TEMPLATE template0` is required with ccxdeps. The Zalando (Spilo) image puts the `metric_helpers` and `user_management` schemas into `template1`. A database created from `template1` already has them, so the dump fails with `schema "metric_helpers" already exists`.
+- Use the same `psql` major version as for the backup (see [pre-upgrade checklist](#pre-upgrade-checklist), step 4).
 - `<superuser>` needs the right to drop and create databases. With ccxdeps, use `postgres`; its password is in the `postgres.acid-ccx.credentials.postgresql.acid.zalan.do` secret.
 - `<ccx-db-owner>` is the user that owned the databases before (`ccx` by default), so that ccx-backend can still log in with its existing credentials.
 
@@ -282,6 +301,8 @@ done
 kubectl apply -n ccx -f "$BACKUP_DIR"/
 kubectl get secrets,svc,ingress -n ccx | grep -E 'usr-|cmon|tls-certificate-authority'
 ```
+
+`kubectl apply` prints a warning per object that the `last-applied-configuration` annotation is missing. That is expected, because CCX creates these objects without `kubectl apply`.
 
 This puts back any cmon configuration secrets, `usr-*` secrets, external services and datastore ingresses that the failed upgrade changed or deleted.
 
