@@ -16,7 +16,7 @@ Release date: 02-12-2026
 CMON version: 2.4.0-27849
 
 ### Improvements
-- OpenStack: TLS certificate verification of the OpenStack API endpoints (Keystone, Nova, Cinder, Neutron) can be turned off for clouds whose endpoints use a certificate from a private CA. Set `<CLOUD>_INSECURE_SSL=true` in the cloud secret or `insecure_ssl` in the vendor config; the secret overrides the config. Verification stays on by default
+- OpenStack: TLS certificate verification of the OpenStack API endpoints (Keystone, Nova, Cinder, Neutron) can be turned off for clouds whose endpoints use a certificate from a private CA. Set `<CLOUD>_INSECURE_SSL=true` in the cloud secret or `insecure_ssl` in the vendor config; the secret overrides the config. Verification stays on by default. In case that the change was not picked up after helm upgrade, restart the `ccx-billing-service`, `ccx-runner-service`, `ccx-state-worker` and `ccx-stores-service` deployments. 
 - Datastore nodes install fluent-bit from the Severalnines vendor mirror, with `packages.fluentbit.io` as a fallback, so an outage of the upstream repository no longer fails deployments and node additions
 
 ### Bugs
