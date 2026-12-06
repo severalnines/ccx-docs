@@ -13,7 +13,10 @@ const config: Config = {
   // For GitHub pages deployment, it is often '/<projectName>/'
   baseUrl: '/ccx-docs/',
 
-  plugins: [require.resolve("@cmfcmf/docusaurus-search-local")],
+  plugins: [
+    require.resolve("@cmfcmf/docusaurus-search-local"),
+    './plugins/changelog-feed.js',
+  ],
   // GitHub pages deployment config.
   // If you aren't using GitHub pages, you don't need these.
   organizationName: 'severalnines', // Usually your GitHub org/user name.
@@ -130,6 +133,10 @@ const config: Config = {
             {
               label: 'Blog',
               to: 'https://severalnines.com/blog/',
+            },
+            {
+              label: 'Release notes RSS',
+              href: 'pathname:///ccx-docs/docs/admin/Changelog/rss.xml',
             },
             {
               label: 'GitHub',
