@@ -1,0 +1,81 @@
+/* Sizing copied from Docusaurus's docs layout (DocRoot/Layout, its Sidebar and
+   Main, DocSidebar/Desktop and DocItem/Layout), so Product Updates pages line
+   up with docs pages. Scoped to the blog layout by CSS modules. */
+
+.wrapper {
+  display: flex;
+  flex: 1 0 auto;
+}
+
+.root {
+  display: flex;
+  width: 100%;
+}
+
+.sidebarContainer {
+  display: none;
+}
+
+.mainContainer {
+  display: flex;
+  width: 100%;
+}
+
+.breadcrumbs {
+  --ifm-breadcrumb-size-multiplier: 0.8;
+  margin-bottom: 0.8rem;
+}
+
+.breadcrumbHomeIcon {
+  position: relative;
+  top: 1px;
+  vertical-align: top;
+  height: 1.1rem;
+  width: 1.1rem;
+}
+
+@media (min-width: 997px) {
+  .sidebarContainer {
+    display: block;
+    width: var(--doc-sidebar-width, 300px);
+    margin-top: calc(-1 * var(--ifm-navbar-height));
+    border-right: 1px solid var(--ifm-toc-border-color);
+    clip-path: inset(0);
+  }
+
+  .sidebarViewport {
+    top: 0;
+    position: sticky;
+    height: 100%;
+    max-height: 100vh;
+  }
+
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding-top: var(--ifm-navbar-height);
+    width: var(--doc-sidebar-width, 300px);
+  }
+
+  .menu {
+    flex-grow: 1;
+    padding: 0.5rem;
+  }
+
+  @supports (scrollbar-gutter: stable) {
+    .menu {
+      padding: 0.5rem 0 0.5rem 0.5rem;
+      scrollbar-gutter: stable;
+    }
+  }
+
+  .mainContainer {
+    flex-grow: 1;
+    max-width: calc(100% - var(--doc-sidebar-width, 300px));
+  }
+
+  .contentCol {
+    max-width: 75% !important;
+  }
+}

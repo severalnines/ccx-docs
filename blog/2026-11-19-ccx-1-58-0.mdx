@@ -1,0 +1,108 @@
+---
+title: 'CCX 1.58.0: self-healing datastores'
+description: CCX 1.58.0 introduces the reconciler, which keeps every datastore matching its desired state, plus MSSQL 2025 support, OpenBao secrets and a round of security hardening.
+authors: ccx-team
+tags: [release, new-feature, improvement, security, bug-fix]
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+When a node fails, you want your datastore back to what you asked for, without filing a ticket or waiting for someone to notice. **CCX 1.58.0 makes that the default.** The new reconciler keeps every datastore matching its desired state and repairs it when it drifts. This release also adds MSSQL 2025, OpenBao as a secrets provider and a set of security improvements.
+
+<!-- truncate -->
+
+:::warning Running CCX yourself? Read this before you upgrade
+
+- The reconciler is **on by default** (`ccx.reconcile.enabled: true`) and replaces failed nodes itself. Auto-repair is now **off by default** (`ccx.autoRepair.enabled: false`) and can't be enabled together with the reconciler.
+- The `cmon-proxy` deployment, service and ingress have been removed.
+- ccx-backend images now run as the non-root `nobody` user (uid 65534). Review any custom mounts that relied on root.
+- cmon runs as a single replica with sized resource requests. `--pool` mode remains optional (beta).
+
+Follow [Upgrading the Control Plane](/docs/admin/Day2/Upgrading-the-Control-Plane) for the full procedure.
+:::
+
+## Self-healing datastores with the reconciler
+
+Until now, recovering a datastore meant reacting to a failure after it happened. The reconciler turns that around: CCX keeps a **desired spec for every datastore** and, whenever CCX or cmon jobs change something, compares it with what is actually running. When the two differ, CCX plans the steps to bring the datastore back and carries them out.
+
+It's careful about how it does that:
+
+- **Health aware:** it waits for unhealthy hosts, requires a writable primary and skips primary promotions that aren't needed.
+- **Event driven:** it runs on CCX and cmon job events, not on a timer.
+- **Patient:** it backs off when the same repair keeps failing, so it doesn't make a bad situation worse.
+- **Observable:** its planned steps are exported as a Prometheus metric, so you can see what it intends to do before it does it.
+
+The new defaults in the Helm values look like this:
+
+```yaml title="values.yaml (CCX 1.58.0 defaults)" {3,5}
+ccx:
+  reconcile:
+    enabled: true   # the reconciler replaces failed nodes
+  autoRepair:
+    enabled: false  # can't be enabled together with the reconciler
+```
+
+## What's new for you
+
+<Tabs groupId="audience">
+<TabItem value="users" label="If you use CCX datastores" default>
+
+- **MSSQL 2025** is now supported.
+- **Safer operations:** datastore operations wait until a deployment has completed, and backups pause while a restore is running.
+- **Fewer surprises when scaling:** adding a Redis or Valkey node with less memory than the existing nodes is rejected up front.
+- **More precise configuration:** when you add a node, the database configuration or parameter group is applied only to the new nodes.
+- **Accurate status:** PostgreSQL is no longer reported as stopped after a reboot while it's running.
+
+</TabItem>
+<TabItem value="operators" label="If you run the CCX platform">
+
+- **OpenBao** as a secrets provider, with namespace support and Kubernetes auth for cmon.
+- **Horizontal Pod Autoscaler**, optional with `hpa.enabled`.
+- **Argo CD sync waves:** the chart can annotate its resources so they apply in order. See [Deploying with ArgoCD](/docs/admin/Day2/Deploying-with-ArgoCD).
+- **Audit log** for SUPERUSER creation and for cloud resources created or deleted on AWS and OpenStack, queryable from the admin API.
+- **ccx-admin:** filter datastores by status, user, type, cloud and internal ID, plus a new Cloud column.
+- **Keycloak is optional** for organizations.
+- **External DNS** is updated from cmon events instead of polling.
+
+</TabItem>
+</Tabs>
+
+## Security hardening
+
+| Change | Why it matters |
+|---|---|
+| Deploy API responses no longer contain secrets | Secrets aren't exposed to whoever reads the response |
+| Reboot and repair actions go through the permission check | Restarting or repairing a datastore needs the right permissions |
+| Login is validated as an email address server-side | Malformed logins are rejected by the server |
+| ccx-backend images run as a non-root user | A compromised container has fewer privileges |
+| Audit log for SUPERUSER and cloud resource changes | You can review who did what, and when |
+| `SESSION_COOKIE_SAMESITE` setting | Lets you set the session cookie's `SameSite` attribute, needed for jwt-login in a cross-site iframe |
+
+## Bug fixes
+
+This release fixes issues across deployment, deletion, failover and the admin console.
+
+<details>
+  <summary>See all bug fixes</summary>
+
+- DNS records, including the public service record, were not deleted when a node was removed, leaking records on repeated failed scale-outs.
+- Datastore deletion failed on AWS and OpenStack security groups, could target cmon cluster `cid:0`, left orphaned cmon clusters that blocked reuse of floating IPs, retried too quickly and could create duplicate `destroy_cluster` jobs. Stale jobs of deleted datastores are now aborted and no longer reported.
+- Deployment failed when a node's DNS name resolved late, and datastores were marked available before their DNS record resolved.
+- OpenStack nodes were created without an availability zone, causing volume attach failures, and disk resize failed with a zone name mismatch.
+- The create datastore wizard crashed ("Missing parameter: volumeType") when providers share a region or offer only Ephemeral storage, and the zone picker got stuck when restoring from backup.
+- Parameter groups: creation failed for parameters without defaults, renaming re-applied the group, deleting an in-use group returned 500, and changing it on a locked datastore failed.
+- Reconciler: Galera datastores did not recover from a node failure, `remove_nodes` could remove other hosts than requested, and the volume type was not updated after a change.
+- MSSQL upgrade failed when a secondary needed no upgrade, and on multi-AG clusters promotion timed out after 5 minutes.
+- After a failover, config-apply and logrotate jobs ran against the halted old primary ("failed to modify db config"), and recovery could be disabled by a read-only enable/disable.
+- PostgreSQL was reported as stopped after a reboot while running.
+- 409 "cluster busy" right after an operation finished, state worker hangs, and cmon client `retry failed after re-authentication` errors.
+- Listing firewall rules triggered updates.
+- The billing usage report returned 500 on negative `network_egress`.
+- The admin console did not list datastores because of an SQL error.
+
+</details>
+
+## Upgrade
+
+CCX 1.58.0 ships with CMON 2.4.0-27420. Read the upgrade notes at the top of this post, then follow [Upgrading the Control Plane](/docs/admin/Day2/Upgrading-the-Control-Plane). The [full technical release notes](/docs/admin/Changelog#release-notes---ccx---v1580) are in the Changelog.
