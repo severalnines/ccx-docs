@@ -42,22 +42,29 @@ const config: Config = {
           //editUrl:
           //  'https://github.com/ebook/docusaurus/tree/main/packages/create-docusaurus/templates/shared/',
         },
-/*
+        // Product updates: one markdown file per post in blog/, published
+        // at /product-updates with an RSS feed at /product-updates/rss.xml.
         blog: {
-          showReadingTime: true,
+          routeBasePath: 'product-updates',
+          blogTitle: 'CCX Product Updates',
+          blogDescription: 'New features, improvements and fixes in CCX.',
+          blogSidebarTitle: 'Product Updates',
+          blogSidebarCount: 20,
+          postsPerPage: 10,
+          showReadingTime: false,
           feedOptions: {
-            type: ['rss', 'atom'],
-            xslt: true,
+            type: 'rss',
+            title: 'CCX Product Updates',
+            description: 'New features, improvements and fixes in CCX.',
+            copyright: `Copyright © ${new Date().getFullYear()} Severalnines AB.`,
+            language: 'en',
+            limit: 20,
           },
-          // Please change this to your repo.
-          // Remove this to remove the "edit this page" links.
-          editUrl:
-            'https://github.com/facebook/docusaurus/tree/main/packages/create-docusaurus/templates/shared/',
-          // Useful options to enforce blogging best practices
-          onInlineTags: 'warn',
-          onInlineAuthors: 'warn',
-          onUntruncatedBlogPosts: 'warn',
-        },*/
+          // Fail on unknown tags/authors so typos don't create stray pages.
+          onInlineTags: 'throw',
+          onInlineAuthors: 'throw',
+          onUntruncatedBlogPosts: 'ignore',
+        },
         theme: {
           customCss: './src/css/custom.css',
         },
@@ -75,19 +82,26 @@ const config: Config = {
         src: 'img/logo.svg',
       },
       items: [
+        // All three items are plain links shown as active on every page. The
+        // guides used to be doc items, which were active on every docs page
+        // (both guides share one sidebar) but not on Product Updates pages.
         {
-          type: 'doc',
-          sidebarId: 'tutorialSidebar',
+          to: '/docs/admin/Installation/',
           position: 'left',
           label: 'Admin Guide',
-          docId: 'admin/Installation/Index',
+          activeBaseRegex: '.*',
         },
         {
-          type: 'doc',
-          sidebarId: 'tutorialSidebar2',
+          to: '/docs/user/',
           position: 'left',
           label: 'User Guide',
-          docId: 'user/Index',
+          activeBaseRegex: '.*',
+        },
+        {
+          to: '/product-updates',
+          position: 'left',
+          label: 'Product Updates',
+          activeBaseRegex: '.*',
         },
       ],
     },

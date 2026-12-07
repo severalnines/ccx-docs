@@ -1,19 +1,18 @@
-facebook:
-  label: Facebook
-  permalink: /facebook
-  description: Facebook tag description
-
-hello:
-  label: Hello
-  permalink: /hello
-  description: Hello tag description
-
-docusaurus:
-  label: Docusaurus
-  permalink: /docusaurus
-  description: Docusaurus tag description
-
-hola:
-  label: Hola
-  permalink: /hola
-  description: Hola tag description
+# Tags that posts can use with `tags: [<key>, ...]` in their front matter.
+# Each tag gets a page at /product-updates/tags/<key>. Add new tags here first;
+# the build fails on tags that aren't listed.
+release:
+  label: Release
+  description: CCX releases
+new-feature:
+  label: New feature
+  description: Updates that add new features
+improvement:
+  label: Improvement
+  description: Updates that improve existing features
+bug-fix:
+  label: Bug fix
+  description: Updates that fix bugs
+security:
+  label: Security
+  description: Updates that improve security

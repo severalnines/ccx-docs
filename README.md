@@ -15,6 +15,10 @@ An instantion of the docs is available here [https://severalnines.github.io/ccx-
 3. `npm run build`
 4. `npm start` 
 
+### Product Updates
+
+Read CCX product updates at https://severalnines.github.io/ccx-docs/product-updates, or subscribe to the [RSS feed](https://severalnines.github.io/ccx-docs/product-updates/rss.xml).
+
 ### MkDocs
 
 1. Install mkdocs (`pip install mkdocs mkdocs-material mkdocs-glightbox mkdocs-autorefs`)
