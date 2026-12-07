@@ -217,7 +217,10 @@ data:
   MYCLOUD_AUTH_URL: base64_encoded_auth_url
   MYCLOUD_USER_DOMAIN: base64_encoded_user_domain
   MYCLOUD_USER_DOMAIN_NAME: base64_encoded_user_domain # duplicates USER_DOMAIN
+  # MYCLOUD_INSECURE_SSL: dHJ1ZQ== # optional, base64 encoded 'true'
 ```
+
+`MYCLOUD_INSECURE_SSL` is optional and available from CCX 1.58.2. Set it to `true` only when the OpenStack API endpoints (Keystone, Nova, Cinder, Neutron) use a certificate from a private CA and CCX fails with `x509: certificate signed by unknown authority`. CCX then skips TLS certificate verification for that cloud. The default is `false`.
 
 These credentials should be referenced in the ccx-values.yaml configuration under the ccx.cloudSecrets section:
 
