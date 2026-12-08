@@ -17,6 +17,7 @@ Every product has limitations. Below is a list of Microsoft SQL Server limitatio
 - Only asynchronous commit mode is currently supported.
 - The `ccxdb` is currently the only supported Always On enabled database.
 - Scaling is not supported as the standard license does not permit more than two nodes.
+- An availability group that you create yourself must have its PRIMARY replica on the datastore's primary node, which is the node where the managed availability group `s9s_ag1` is PRIMARY. An availability group whose PRIMARY replica is on another node is not supported.
 
 ## User-created databases (not Always On) are not transferred to the replica
 
