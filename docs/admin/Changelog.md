@@ -11,6 +11,12 @@ Downgrades are not supported.
 :::info
 Please read this section [Upgrading the Control Plane](Day2/Upgrading-the-Control-Plane.md) for more information how to upgrade.
 ::::
+## Release Notes - CCX - v1.58.3
+Release date: 17-12-2026
+
+### New Features
+- `ccxctl datastore rotate-ssh-key <datastoreID>` replaces a datastore's SSH key without downtime: on every node (`authorized_keys` of `ubuntu` and `s9s`), in cmon, in the secrets store, in the deployer DB and in the OpenStack key pair, so nodes added later get the new key too. Run it from the `ccx-runner-service` pod, one datastore per run; `--dry-run` checks the datastore and every node without changing anything. OpenStack only: datastores on other clouds are refused before anything changes. The datastore is locked during the rotation, and the command refuses to run while a CCX job is queued or running on it
+
 ## Release Notes - CCX - v1.58.2
 Release date: 02-12-2026
 CMON version: 2.4.0-27849
