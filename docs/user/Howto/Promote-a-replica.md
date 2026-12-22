@@ -1,13 +1,31 @@
-# Promoting a Replica to a New Primary
+# Promote a replica
 
-You may want to promote a replica to become the new primary. For instance, if you've scaled up with a larger instance, you might prefer to designate it as the primary. Alternatively, if you're scaling down, you may want to switch to a smaller configuration for the primary node.
+Promoting a replica makes it the new primary of the datastore. The old primary becomes a replica of the new primary. Promote a replica, for example, when you [scale up or down](Scale-a-Datastore.md#scale-up-or-down) and want the primary on the new instance size.
 
-In the **Nodes** view, select the **Promote Replica** action from the action menu next to the replica you wish to promote:
+## Prerequisites
 
-![Promote replica](../images/promote.png)
+- A datastore in the **Available** state, with at least one replica. This applies to these configurations:
+    - **Primary / Replicas** (MySQL and MariaDB)
+    - **Streaming Replication** (PostgreSQL)
+    - **Sentinel** (Valkey)
+- Your application can handle a short pause in writes.
 
-In this example, the replica with an instance size of 'medium' will be promoted to the new primary.
+## Promote a replica
 
-A final confirmation screen will appear, detailing the steps that will be performed:
+1. Open the datastore and go to the **Nodes** tab.
+2. In the row of the replica you want to promote, click **⋯**, then **Promote Replica**.
 
-![Promotion confirmation](../images/promote_confirm.png)
+    ![Nodes tab with the Promote Replica action on a replica](../images/promote.png)
+
+3. Read the warning and click **OK**.
+
+    ![Warning dialog before the promotion](../images/promote_confirm.png)
+
+During the promotion, CCX drains the current primary: it blocks new writes and lets outstanding writes complete. Then it promotes the replica.
+
+When the job finishes, the **Role / Permissions** column shows **Primary / Read-write** for the promoted node and **Replica / Read-only** for the old primary. The job is listed on the **Events & Logs** tab.
+
+## Related
+
+- [Scale a datastore](Scale-a-Datastore.md)
+- [Reboot a node](Reboot-a-node.md)

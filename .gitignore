@@ -28,3 +28,4 @@ sidebars.json
 
 # claude-flow / RuFlo runtime data (any depth)
 .claude-flow/
+.playwright-mcp/

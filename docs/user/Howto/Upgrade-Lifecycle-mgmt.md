@@ -1,31 +1,74 @@
-# Life-cycle management and upgrade
+# Upgrades and lifecycle management
 
-CCX will keep your system updated with the latest security patches for both the operating system and the database software.
+CCX keeps your datastores updated with security patches for the operating system and the database software. When an update is available, the **Maintenance** section of the **Settings** tab shows it. You can apply it at once, or let CCX apply it in the maintenance window.
 
-There is no dedicated lifecycle management view to navigate to. Instead, you will be informed directly in the UI, via a notification on the datastore, when there is a pending update, and you have two options:
+These updates stay within the same major version of the database. To move to a new major version, see [Upgrade to a new major version](#upgrade-to-a-new-major-version).
 
-- Apply the update now
-- Schedule a time for the update
+## Prerequisites
 
-The update will be performed using a roll-forward upgrade algorithm:
+- A datastore in the **Available** state.
 
-1. The oldest replica (or primary if no replica exist) will be selected first
-2. A new node will be added with the same specification as the oldest node and join the datastore
-3. The oldest node will be removed
-4. 1-3 continues until all replicas (or primaries in case of a multi-primary setup) are updated.
-5. If it is a primary-replica configuration then the primary will be updated last. A new node will be added, the new node will be promoted to become the new primary, and the old primary will be removed.
+## How CCX applies an update
 
-![upgrade](../images/upgrade.png)
+CCX uses a roll-forward upgrade. It replaces nodes instead of updating them in place:
+
+1. CCX selects the oldest replica, or the primary if there is no replica.
+2. CCX adds a new node with the same specification, and the new node joins the datastore.
+3. CCX removes the old node.
+4. CCX repeats steps 1 to 3 until every replica is updated. In a Multi-Primary configuration, it repeats them for every primary.
+5. In a Primary / Replicas or Streaming Replication configuration, CCX updates the primary last. It adds a new node, promotes it to primary, and removes the old primary.
+
+:::note
+
+In a configuration with a primary and replicas, an update moves the primary role to a new node. Open connections to the old primary are closed, so applications must reconnect.
+
+:::
+
+CCX sends an email to the notification recipients when it upgrades the datastore. See [Notifications](../Reference/Notifications.md).
+
+## Check for updates
+
+1. Open the datastore and go to the **Settings** tab, then **General**.
+2. Look at the **Maintenance** section:
+    - **Your system is up to date** means there is no pending update.
+    - **Upgrades available** means there is a pending update.
+
+![Maintenance section with a pending upgrade](../images/upgrade.png)
 
 ## Upgrade now
 
-This option will start the upgrade now.
+1. Go to the **Settings** tab, then **General**.
+2. Under **Maintenance**, click **Upgrade now**.
 
-## Scheduled upgrade
+The upgrade starts at once. Follow the progress on the **Events & Logs** tab.
 
-The upgrade will start at a time (in UTC) and on a weekday which suits the application.
-Please note, that for primary-replica configurations, the update will cause the current primary to be changed.
+## Schedule an upgrade
 
-## Upgrade database major version
+1. Go to the **Settings** tab, then **General**.
+2. Under **Maintenance**, select the **Day of the week**.
+3. Select the **Starting time**. The time is in UTC.
 
-To upgrade the database major version from e.g MariaDB 10.6 to 10.11, you need to create a new datastore from backup, alternatively take mysqldump or pgdump and apply it to your new datastore.
+CCX starts the upgrade at the next occurrence of that day and time.
+
+## Upgrade to a new major version
+
+CCX does not upgrade the major version of a datastore in place. To move to a new major version:
+
+1. [Deploy a datastore](Deploy-a-Datastore.md) with the new major version.
+2. Copy the data with a logical dump, for example with `mysqldump` or `pg_dump`. See [Export data or copy it to another datastore](Export-Data.md).
+3. Test your application against the new datastore.
+4. Point your application to the new datastore.
+5. Delete the old datastore when you no longer need it.
+
+:::tip
+
+To test the upgrade without touching production, make a copy of the datastore first with [Create a datastore from a backup](Create-Datastore-From-Backup.md), and dump from the copy.
+
+:::
+
+See [Supported databases](../Reference/Supported-Databases.md) for the versions you can deploy.
+
+## Related
+
+- [Datastore settings](Datastore-settings.md)
+- [Export data or copy it to another datastore](Export-Data.md)

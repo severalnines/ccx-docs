@@ -1,17 +1,22 @@
 # Configuration
 
+:::note
+
+CCX no longer offers Redis for new datastores. This page is for existing Redis datastores. For new datastores, use Valkey. See [Valkey configuration](../Valkey/configuration.md).
+
+:::
+
 ## Volume size
 
-Since Redis is an in-memory database, the storage size is fixed and twice the amount of the RAM. Thus, it is not possible to:
+Redis is an in-memory database. The volume size is fixed at twice the amount of RAM of the instance. Because of this, you cannot:
 
-- specify the storage size in the deployment wizard.
-- scale the storage.
+- choose the storage size in the deploy wizard.
+- extend the storage.
 
-## Persistance
+## Persistence
 
-Redis is configured to use both AOF and RDB for persistance.
-The following configuration parameters are set:
+Redis is configured to use both AOF and RDB for persistence. These configuration parameters are set:
 
-- appendonly yes
+- `appendonly yes`
 - default values for AOF
 - default values for RDB

@@ -1,52 +1,85 @@
-# Deploying a datastore
+# Deploy a datastore
 
-![img](../images/deploy.png)
+A datastore is a managed database service with one or more nodes. Use the **Create datastore** wizard to choose the database, the configuration, the cloud, the instance size and the network.
 
-## MySQL or MariaDB
+## Prerequisites
 
-MySQL 8.0 is recommended if you are migrating from an existing MySQL system.
-MariaDB 11.4 is recommended if you are migrating from an existing MariaDB system.
+- A CCX account.
+- For a private datastore, a VPC in the cloud and region where you deploy. You can create the VPC from the wizard, or before you start on the **VPCs** tab.
+- Optional: a [parameter group](Parameter-group.md) if you want to deploy with your own database parameters.
 
-### High-availability
+## Deploy a datastore
 
-MySQL and MariaDB offers two configurations for High-availability.
+1. On the **Datastores** tab, click **Create datastore**. You can also click **Create** in the top bar and select **Datastore**.
+2. On the **Database** step, select the database. The versions offered depend on your CCX installation. See [Supported databases](../Reference/Supported-Databases.md).
+3. On the **Configuration** step, select the configuration and the number of nodes. The options differ per database. See [Database-specific options](#database-specific-options).
+4. Optional: open **Advanced Settings** and set any of these:
+    - **Tags**: up to 12 tags to label the datastore.
+    - **Parameter Group** (under **DB Settings**): the parameter group to apply to the datastore.
+    - **Notification Recipients** (under **Email Notifications**): the email addresses that receive notifications, separated by semicolons (`;`).
+5. On the **Cloud service** step, select the cloud provider and the region.
+6. On the **Resources** step, select:
+    - **Instance**: the size of each node, in vCPUs and GB of RAM.
+    - **Volume type**: the type of storage volume.
+    - **Storage size**: from 80 GB to 10000 GB.
+7. On the **Network settings** step, select the **Network type**:
+    - **Private**: the datastore is reachable only from a VPC. Select a VPC or create one.
+    - **Public**: the datastore has public addresses. Only [trusted sources](Firewall.md) can connect.
+8. Select where the nodes run:
+    - With one node, select a zone.
+    - With two or more nodes, select **Single AZ** to place all nodes in one availability zone, or **Multi AZ** to place each node in its own availability zone.
+9. On the **Preview** step, check your choices.
+10. Click **Finish**.
 
-- Primary/replica (asynchronous replication)
-- Multi-primary (Galera replication)
+The new datastore appears on the **Datastores** tab with the status **Deploying...** and its progress in percent. When the status changes to **Available**, the datastore is ready. A small PostgreSQL datastore takes about five minutes. See [Datastore statuses](../Reference/Datastore-Statuses.md).
 
-Primary/replica is recommended for general purpose.
+To connect, open the datastore. The **Overview** tab shows the connection information. Add your client's IP address as a trusted source first: see [Firewall](Firewall.md).
 
-### Scaling
+:::warning
 
-MySQL and MariaDb can be created with one node (no high-availability) and can later be scaled with read-replicas or Primarys (in case of Multi-primary configuration).
+You cannot change the network type after deployment. To move a datastore from a public to a private network, or the other way, deploy a new datastore and copy the data. See [Export data](Export-Data.md).
 
-## PostgreSQL
+:::
 
-PostgreSQL 15 and later supports the following extensions by default:
+:::note
 
-- PostGis
-- PgVector
+When the disk of a node is 90% full or more, the datastore becomes read-only. Turn on auto scaling of storage to prevent this. See [Datastore settings](Datastore-settings.md).
 
-### High-availability
+:::
 
-High-availability is facilitated with PostgreSQL streaming replication
+## Database-specific options
 
-### Scaling
+### MySQL and MariaDB
 
-PostgreSQL can be created with one node (no high-availability) but can later be scaled with read-replicas.
+- **Primary / Replicas** (recommended): asynchronous replication. Deploy 1 primary, 1 primary and 1 replica, or 1 primary and 2 replicas.
+- **Multi-Primary**: Galera replication. Every node accepts writes.
 
-## Valkey
+On Multi-Primary, every table must have a primary key. Keep an odd number of nodes so the datastore keeps quorum.
 
-Valkey is an in-memory data structure store.
+### PostgreSQL
 
-### High-availability
+PostgreSQL uses **Streaming Replication**. You can deploy 1 primary, 1 primary and 1 replica, or 1 primary and 2 replicas.
 
-High-availability is facilitated with Valkey replication and Valkey Sentinels.
+The pgvector and PostGIS extensions are available from PostgreSQL 15. See [Extensions](../Reference/Products/PostgreSQL/extensions.md).
 
-### Scaling
+### Valkey
 
-Valkey can be created with one node (no high-availability) but can later be scaled with read-replicas.
+Valkey uses **Sentinel** for automatic failover. You can deploy 1 primary, or 1 primary and 2 replicas.
 
-## MSSQL Server
+The Valkey/JSON and Valkey/Search extensions are available.
 
-Microsoft SQLServer 2022. Special license restrictions apply and this option may not be available in all CCX implementations.
+### Microsoft SQL Server
+
+Microsoft SQL Server is offered with a Standard license, and it is not available in every CCX installation. There are two configurations:
+
+- **Always On** (recommended): 1 primary and 1 secondary, with asynchronous commit.
+- **Single server**: one node. You cannot scale a Single server datastore.
+
+See [Limitations](../Reference/Products/MSSQLServer/limitations.md).
+
+## Related
+
+- [Scale a datastore](Scale-a-Datastore.md)
+- [Firewall](Firewall.md)
+- [Parameter groups](Parameter-group.md)
+- [Supported databases](../Reference/Supported-Databases.md)

@@ -1,81 +1,76 @@
-# Datastore Metrics
+# Scrape datastore metrics with Prometheus
 
-## Overview
+Available from CCX 1.53.
 
-To enhance security, using TLS for accessing metrics is recommended.
-This document outlines how metrics are served securely using TLS for each exporter.
-Each node typically has a Node Exporter and a corresponding database-specific exporter to provide detailed metrics.
-Access to these metrics is limited to the sources specified in [Firewall Management](Firewall.md).
+Every datastore node runs a node exporter for system metrics and a database exporter for database metrics. CCX serves the metrics of these exporters over HTTPS. You can scrape them into your own Prometheus, or any monitoring system that supports the Prometheus HTTP service discovery format, to monitor the datastore together with the rest of your systems.
 
-## Service discovery
+## Prerequisites
 
-There is a service discovery endpoint created for each datastore.
-Available from CCX v1.53 onwards.
+- A datastore in the **Available** state.
+- A Prometheus server.
+- The IP address of the Prometheus server added as a trusted source on the **Firewall** tab of the datastore. CCX serves the metrics only to the trusted sources of the datastore. See [Manage trusted sources](Firewall.md).
+- The ID of the datastore. The **Overview** tab shows it under **General information**, in **Name and ID**.
+- The domain of your CCX UI: the domain in the address bar of your browser when the CCX UI is open, for example `ccx.example.com`. This is not the host name of the datastore.
 
-It's available at `https://<ccxFQDN>/metrics/<storeID>/targets` and
-implements [Prometheus HTTP SD Endpoint](https://prometheus.io/docs/prometheus/latest/http_sd/).
+## Add the datastore to Prometheus
 
-:::note
+CCX has a service discovery endpoint for each datastore. It returns the metrics endpoints of all exporters on all nodes of the datastore, in the [Prometheus HTTP SD](https://prometheus.io/docs/prometheus/latest/http_sd/) format. When you scale the datastore, the list changes with it.
 
-`<ccxFQDN>` is the domain you see in your address bar with CCX UI open, not a datastore URL or a connection string.
-We'll use `ccx.example.com` hereafter.
+1. Add a scrape job to the Prometheus configuration file, for example `prometheus.yml`:
 
-:::
+    ```yaml
+    scrape_configs:
+      - job_name: 'my-datastore'
+        http_sd_configs:
+          - url: 'https://<CCX_DOMAIN>/metrics/<DATASTORE_ID>/targets'
+    ```
 
-Here is an example of a scrape config for Prometheus:
+    Replace `<CCX_DOMAIN>` with the domain of your CCX UI and `<DATASTORE_ID>` with the ID of the datastore.
 
-```yaml
-scrape_configs:
-  - job_name: 'my datastore'
-    http_sd_configs:
-      - url: 'https://ccx.example.com/metrics/50e4db2a-85cd-4190-b312-e9e263045b5b/targets'
-```
+2. Reload or restart Prometheus.
+3. Open the **Status** menu of the Prometheus UI and select **Targets**.
 
-### Additional labels
+The job lists one target per exporter on each node, with the state **UP**. If the state is **DOWN** or the job has no targets, check that the IP address of the Prometheus server is a trusted source of the datastore.
 
-Each target returned by this endpoint provides additional labels that can be used for filtering and grouping metrics:
+## Labels
+
+Each target has these labels, which you can use to filter and group the metrics:
 
 ```json
 {
-   "labels": {
-      "datastore_name": "example datastore",
-      "datastore_uuid": "50e4db2a-85cd-4190-b312-e9e263045b5b",
-      "exporter_name": "example_exporter",
-      "instance": "db-6ae82.50e4db2a-85cd-4190-b312-e9e263045b5b.ccx.example.com",
-      "node_name": "db-6ae82",
-      "node_role": "replica"
-   }
+  "labels": {
+    "datastore_name": "example datastore",
+    "datastore_uuid": "50e4db2a-85cd-4190-b312-e9e263045b5b",
+    "exporter_name": "postgres_exporter",
+    "instance": "db-6ae82.50e4db2a-85cd-4190-b312-e9e263045b5b.ccx.example.com",
+    "node_name": "db-6ae82",
+    "node_role": "replica"
+  }
 }
 ```
 
-## Individual Metrics Endpoints Format
+## Metrics endpoints
 
-Metrics for each exporter are served at:
+The service discovery endpoint gives Prometheus these URLs. You can also scrape a single exporter directly:
 
+```text
+https://<CCX_DOMAIN>/metrics/<DATASTORE_ID>/<NODE_NAME>/<EXPORTER_NAME>
 ```
-https://ccx.example.com/metrics/<storeID>/<nodeName>/<exporterType>
-```
 
-Where nodeName is a short name, not the full FQDN.
+`<NODE_NAME>` is the short node name, such as `db-6ae82`, not the full host name.
 
-### Exporter Type Examples:
+Each node has `node_exporter` and the exporter of its database:
 
-1. **MSSQL**:
-    - **URL**: `https://ccx.example.com/metrics/<storeID>/<nodeName>/mssql_exporter`
+| Database | Exporter name |
+|---|---|
+| MariaDB, MySQL | `mysqld_exporter` |
+| PostgreSQL | `postgres_exporter` |
+| Valkey | `redis_exporter` |
+| Microsoft SQL Server | `mssql_exporter` |
+| All databases (system metrics) | `node_exporter` |
 
-2. **Redis**:
-    - **URL**: `https://ccx.example.com/metrics/<storeID>/<nodeName>/redis_exporter`
+Valkey is compatible with Redis, and Valkey datastores use the Redis exporter, so the exporter name is `redis_exporter`.
 
-3. **PostgreSQL**:
-    - **URL**: `https://ccx.example.com/metrics/<storeID>/<nodeName>/postgres_exporter`
+## Related
 
-4. **MySQL**:
-    - **URL**: `https://ccx.example.com/metrics/<storeID>/<nodeName>/mysqld_exporter`
-
-5. **MariaDB**:
-    - **URL**: `https://ccx.example.com/metrics/<storeID>/<nodeName>/mysqld_exporter`
-
-6. **Node Exporter**:
-    - **URL**: `https://ccx.example.com/metrics/<storeID>/<nodeName>/node_exporter`
-   
-By serving metrics over HTTPS with TLS, we ensure secure monitoring access for customers.
+- [Manage trusted sources](Firewall.md)

@@ -1,39 +1,74 @@
-# Scaling a Datastore
+# Scale a datastore
 
-This section explains how to scale a datastore, including:
+You can scale a datastore in three ways:
 
-- Scaling volumes
-- Scaling nodes (out, in, up and down)
+- **Scale out or in**: add or remove nodes.
+- **Scale up or down**: move the datastore to a larger or smaller instance size. CCX does not resize a node in place. You add nodes of the new size, promote one of them to primary, and remove the old nodes.
+- **Scale storage**: grow the storage of all nodes.
 
-## Scaling a Datastore
+## Prerequisites
 
-A datastore can be scaled out to meet growing demands. Scaling out involves adding:
+- A datastore in the **Available** state.
+- A configuration that supports scaling. You cannot scale Microsoft SQL Server datastores: a Single server datastore has one node, and the Standard license limits Always On to two nodes. See [Limitations](../Reference/Products/MSSQLServer/limitations.md).
 
-- One or more replica nodes (for primary/replica configurations). This is useful when you need to scale up and want the primary node to have more resources, such as additional CPU cores and RAM.
-- One or more primary nodes (for multi-primary configurations). In multi-primary setups, scaling up or down must maintain an odd number of nodes to preserve quorum and the consensus protocol required by the database.
+## Scale out
 
-The instance type of the new nodes may differ from the current ones.
+Scaling out adds nodes to the datastore:
 
-To scale a datastore, navigate to the **Nodes** page and select **Nodes Configuration**. This opens a submenu with two options: **Scale Nodes**, used for scaling replicas (or primaries), and **Edit Storage**, used for editing the datastore's storage capacity.
+- In a **Primary / Replicas**, **Streaming Replication** or **Sentinel** configuration, the new nodes are replicas.
+- In a **Multi-Primary** configuration, the new nodes are primaries. Keep an odd number of nodes, so that the datastore keeps quorum.
 
-![Scaling nodes](../images/scale_down_finished.png)
+1. Open the datastore and go to the **Nodes** tab.
+2. Click **Nodes Configurations**, then **Scale Nodes**.
+3. Move the slider to the number of nodes you want. The current number is marked **(Current Configuration)**.
+4. For each new node, select the **Availability Zone** and the **Instance Size**. If you leave them empty, the new node gets the availability zone and instance size of the primary.
+5. Click **Save**.
 
-## Scaling Up or Down, In or Out
+![Scale Nodes dialog that adds two replicas of a larger instance size](../images/scale_out_and_up_from_2_to_4.png)
 
-From **Nodes Configuration**, select **Scale Nodes**. Use the slider to adjust the datastore's new size. In this example, we have two nodes (one primary and one replica), and we want to scale up to four nodes. You can also specify the availability zones and instance sizes for the new nodes. Later, you might choose to promote one of the replicas to be the new primary. To proceed with scaling, click **Save** and wait for the scaling job to complete.
+CCX adds the nodes. Follow the progress on the **Events & Logs** tab. When the job finishes, the new nodes appear on the **Nodes** tab.
 
-:::note
-The availability zone and instance size fields for new replicas are marked as required, but can be left blank — new replicas will then inherit the same configuration as the primary node.
+## Scale in
+
+Scaling in removes replicas, or primaries in a Multi-Primary configuration. You cannot remove the primary of a Primary / Replicas, Streaming Replication or Sentinel datastore. Promote another node first.
+
+1. Go to the **Nodes** tab.
+2. Click **Nodes Configurations**, then **Scale Nodes**.
+3. Move the slider to the number of nodes you want to keep.
+4. Select the nodes to remove.
+5. Click **Save**.
+
+![Scale Nodes dialog with two replicas marked as will be removed](../images/scale_down_2nodes.png)
+
+## Scale up or down
+
+To change the instance size of a Primary / Replicas, Streaming Replication or Sentinel datastore:
+
+1. [Scale out](#scale-out) with nodes of the new instance size. Add as many as you want to keep.
+2. [Promote](Promote-a-replica.md) one of the new nodes to primary.
+3. [Scale in](#scale-in) and remove the nodes with the old instance size.
+
+On a Multi-Primary datastore, skip the promotion: add the new nodes, then remove the old ones. End with an odd number of nodes.
+
+## Scale storage
+
+You can only grow the storage. You cannot shrink it.
+
+1. Go to the **Nodes** tab.
+2. Click **Nodes Configurations**, then **Edit Storage**.
+3. Enter the new **Storage capacity**. It must be at least 10 GB larger than the current size, and at most 10000 GB.
+4. Click **Save**.
+
+CCX grows the storage of every node with a roll-forward upgrade: it replaces the nodes one at a time. See [Upgrades and lifecycle management](Upgrade-Lifecycle-mgmt.md).
+
+:::tip
+
+Turn on **Auto scaling storage size** so that CCX grows the storage before the disk fills up. See [Datastore settings](Datastore-settings.md#turn-on-auto-scaling-of-storage).
+
 :::
 
-![Scaling from 2 to 4 nodes](../images/scale_out_and_up_from_2_to_4.png)
+## Related
 
-### Scaling Down
-
-You can also scale down by removing replicas or primary nodes (in a multi-primary configuration). In the **Nodes Configuration** view, select the nodes you wish to remove, then click **Save** to begin the scaling process. This allows you to reduce the size of the datastore or remove nodes with unwanted instance sizes.
-
-![Scaling down to 2 nodes](../images/scale_down_2nodes.png)
-
-## Scaling Volumes
-
-To scale storage, go to the **Nodes** page, select **Nodes Configuration**, then **Edit Storage**. You can extend the storage size, but it cannot be reduced. All nodes in the datastore will have their storage scaled to the new size.
+- [Promote a replica](Promote-a-replica.md)
+- [Deploy a datastore](Deploy-a-Datastore.md)
+- [Datastore settings](Datastore-settings.md)

@@ -11,7 +11,7 @@ If enabled for a datastore, and the datastore has any node that exceeds a define
 
 This disk increase may be repeated multiple times if the disk usage continues to exceed the threshold after each increase.
 
-If the end-user has enabled notifications for a datastore then the designated email addresses will receive a notification when the datastore storage is scaled up. Email notifications is configured by the end-user under the [Datastore Settings](../../user/Howto/Datastore-settings.md#notifications-in-ccx).
+If the end-user has enabled notifications for a datastore then the designated email addresses will receive a notification when the datastore storage is scaled up. Email notifications is configured by the end-user under the [Datastore Settings](../../user/Howto/Datastore-settings.md#change-notification-recipients).
 
 
 ## Configuration
@@ -24,7 +24,7 @@ To disable storage autoscaling globally (users won't be able to enable it for th
 
 ### End-user enablement
 
-The end user must enable the autoscale storage feature per datastore, see [Datastore Settings](../../user/Howto/Datastore-settings.md#auto-scaling-storage-size-in-ccx) for more information.
+The end user must enable the autoscale storage feature per datastore, see [Datastore Settings](../../user/Howto/Datastore-settings.md#turn-on-auto-scaling-of-storage) for more information.
 
 ## Alarm notifications
 

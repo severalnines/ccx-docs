@@ -1,6 +1,6 @@
-# Backup and Restore
+# Backup and restore
 
-CCX backs up Microsoft SQL Server with SQL Server's own native backup, streamed directly to S3 storage. Native S3 streaming was introduced in CCX 1.58.
+CCX backs up Microsoft SQL Server with SQL Server's own native backup. From CCX 1.58, backups are streamed directly to S3 storage. For older backups, see [Backups taken before CCX 1.58](#backups-taken-before-ccx-158).
 
 ## Backup
 
@@ -25,7 +25,7 @@ Three backup types are used together:
 
 The log backups determine how much data can be lost: with the default schedule, there is normally a restore point about every 15 minutes.
 
-The backup schedule can be tuned and backups can be paused.
+You can change the backup schedule and pause it. See [Backup and restore](../../../Howto/Restore-backup.md).
 
 ### After a failover or a restore
 
@@ -45,11 +45,24 @@ When a backup is deleted, either manually or because it has passed the retention
 
 Restoring starts from a full backup. The **Restore from Backup** dialog lists the full backup and every restore point taken after it: the differential backups (shown as *Incremental*) and the log backups.
 
-![Restore from Backup](../../../images/mssql-restore-from-backup.png)
+#### Prerequisites
 
-- **Restore Full Backup** restores the full backup only.
-- **Restore Latest** restores the newest restore point in the list.
-- **Select** on a row restores up to that restore point.
+- A SQL Server datastore in the **Available** state.
+- A completed full backup on the **Backups** tab.
+- A time when the databases can be offline. They are unavailable to applications while the restore runs.
+
+#### Steps
+
+1. Open the datastore and go to the **Backups** tab.
+2. On the **All Backups** subtab, find the full backup to restore from, and select **Restore** from its **Actions** menu.
+3. In the **Restore from Backup** dialog, choose what to restore:
+
+   - **Restore Full Backup** restores the full backup only.
+   - **Restore Latest** restores the newest restore point in the list.
+   - **Select** on a row restores up to that restore point.
+4. Confirm the restore.
+
+![Restore from Backup dialog with the full backup and its restore points](../../../images/mssql-restore-from-backup.png)
 
 CCX builds the sequence SQL Server needs to reach the chosen point and restores it on the primary:
 
@@ -59,13 +72,21 @@ CCX builds the sequence SQL Server needs to reach the chosen point and restores 
 
 Choosing a log backup restores the database to the moment that log backup was taken.
 
-The backup files are read directly from S3 storage. In the Always On configuration, `ccxdb` is also restored on the replica and rejoined to the availability group, so it is highly available again when the restore finishes. Other user-created databases are not replicated; see [Limitations](./limitations.md).
+The backup files are read directly from S3 storage. In the Always On configuration, `ccxdb` is also restored on the secondary and rejoined to the availability group, so it is highly available again when the restore finishes. Other user-created databases are not replicated. See [Limitations](limitations.md).
 
-Please note:
+The restore appears in **Events & Logs**. When it finishes, the datastore returns to the **Available** state.
 
-- A restore replaces the current contents of the restored databases. Data written after the chosen backup is lost.
-- The databases are unavailable to applications while the restore runs.
-- Backups taken before a failover can be restored after it, on the new primary.
+:::danger
+
+A restore replaces the current contents of the restored databases. Data written after the chosen restore point is lost.
+
+:::
+
+:::note
+
+Backups taken before a failover can be restored after it, on the new primary.
+
+:::
 
 ### Backups taken before CCX 1.58
 

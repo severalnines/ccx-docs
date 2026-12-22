@@ -1,62 +1,32 @@
-- [**MySQL**](https://dev.mysql.com/doc/mysql-em-plugin/en/myoem-metrics.html) **/ MariaDB**
-  - Handler Stats
-    - Statistics for the handler. Shown as:
-        - Read Rnd
-          - Count of requests to read a row based on a fixed position
-        - Read Rnd Next
-          - Count of requests to read a subsequent row in a data file
-        - Read Next
-          - Count of requests to read the next row in key order
-        - Read Last
-          - Count of requests to read the last key in an index
-        - Read Prev
-          - Count of requests to read the previous row in key order
-        - Read First
-          - Count of requests to read a row based on an index key value
-        - Read Key
-          - Count of requests to read the last key in an index
-        - Update
-          - Count of requests to update a row
-        - Write
-          - Count of requests to insert to a table
-  - Handler Transaction Stats
-  - Database Connections
-    - Count of connections to the database. Shown as:
-      - Thread Connected
-        - Count of clients connected to the database
-      - Max Connections
-        - Count of max connections allowed to the database
-      - Max Used Connections
-        - Maximum number of connections in use
-      - Aborted Clients
-        - Number of connections aborted due to client not closing
-      - Aborted Connects
-        - Number of failed connection attempts
-      - Connections
-          - Number of connection attempts
-  - Queries
-    - Count of queries executed
-  - Scan Operations
-    - Count of operations for the operations: SELECT, UPDATE and DELETE
-  - Table Locking
-    - Count of table locks. Shown as:
-      - Table locks immediate
-        - Count of table locks that could be granted immediately
-      - Table locks waited
-        - Count of locks that had to be waited due to existing locks or another reason
-  - Temporary Tables
-    - Count of temporary tables created. Shown as:
-      - Temporary tables
-        - Count of temporary tables created
-      - Temporary tables on Disk
-        - Count of temporary tables created on disk rather than in memory
-  - Sorting
-  - Aborted Connections
-    - Count of failed or aborted connections to the database. Shown as:
-      - Aborted Clients
-        - Number of connections aborted due to client not closing
-      - Aborted Connects
-        - Number of failed connection attempts
-      - Access Denied Errors
-        - Count of unsuccessful authentication attempts
-    - Memory Utilisation
+# MySQL and MariaDB metrics
+
+These charts are on the **Monitoring** tab when **Chart set** is **Database nodes**. **Summary** shows **Queries**, **Temporary tables**, **Sorting**, **Database connections**, **Aborted connections** and **Aborted clients** for all nodes. Select a node under **Node** to see all the charts below.
+
+The values come from the server status variables. The [MySQL server status variables](https://dev.mysql.com/doc/refman/8.4/en/server-status-variables.html) and [MariaDB server status variables](https://mariadb.com/kb/en/server-status-variables/) references describe each one.
+
+| Chart | What it shows |
+| --- | --- |
+| Handler stats | Row-level read and write requests from the SQL layer to the storage engine (`Handler_*` variables). See [Handler stats](#handler-stats). |
+| Handler transaction stats | Transaction requests to the storage engine, such as commits and rollbacks. |
+| Database connections | Connected clients (`Threads_connected`), the connection limit (`max_connections`), the highest number of connections used at the same time (`Max_used_connections`), and connection attempts (`Connections`). |
+| Queries | Statements run by the server per second. |
+| Scan operations | How queries read tables: full table scans, full joins and range scans (`Select_*` variables). Many full scans can mean that an index is missing. |
+| Table locking | Table locks granted at once (`Table_locks_immediate`) and table locks that had to wait (`Table_locks_waited`). |
+| Temporary tables | Internal temporary tables created, in memory and on disk. Many tables on disk can slow queries down. |
+| Sorting | Sort operations (`Sort_*` variables), including merge passes that need extra disk work. |
+| Aborted connections | Connections closed because the client did not close them properly (`Aborted_clients`), failed connection attempts (`Aborted_connects`) and failed logins (`Access_denied_errors`). |
+| Memory utilization | Memory used by the database server. |
+
+## Handler stats
+
+| Series | Counts requests to |
+| --- | --- |
+| Read first | Read the first entry in an index. Frequent full index scans make this grow. |
+| Read key | Read a row based on a key. A high value means that queries use indexes. |
+| Read last | Read the last key in an index. |
+| Read next | Read the next row in key order, as in a range scan. |
+| Read prev | Read the previous row in key order, as in `ORDER BY ... DESC`. |
+| Read rnd | Read a row based on a fixed position, often after a sort. |
+| Read rnd next | Read the next row in the data file. A high value means many full table scans. |
+| Update | Update a row. |
+| Write | Insert a row into a table. |

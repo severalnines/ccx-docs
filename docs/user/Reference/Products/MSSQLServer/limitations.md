@@ -1,24 +1,28 @@
 # Limitations
 
-Every product has limitations. Below is a list of Microsoft SQL Server limitations:
+This page lists the limitations of Microsoft SQL Server datastores in CCX.
 
 ## License
 
-- The standard license is applied.
+CCX deploys SQL Server with the Standard edition license. Features that need the Enterprise edition are not available. For the differences, see "Editions and supported features" for your SQL Server version in the Microsoft documentation. The SQL Server versions that CCX supports are listed in [Supported databases](../../Supported-Databases.md).
 
 ## Configurations
 
-- Single node (no High Availability)
-- Always On (2 nodes, asynchronous commit mode, High Availability)
+- **Single server**: one node, no high availability. You cannot add nodes.
+- **Always On**: two nodes, one primary and one secondary, in asynchronous commit mode.
 
-## Always On-specific limitations
+## Always On limitations
 
-- Refer to the Microsoft standard license for a complete list of limitations.
-- Only asynchronous commit mode is currently supported.
-- The `ccxdb` is currently the only supported Always On enabled database.
-- Scaling is not supported as the standard license does not permit more than two nodes.
+- Only asynchronous commit mode is supported. A failover can lose the most recent transactions that had not reached the secondary.
+- You cannot add or remove nodes. The Standard edition license does not allow more than two nodes in an availability group.
+- `ccxdb` is the only database in the availability group.
 
-## User-created databases (not Always On) are not transferred to the replica
+## User-created databases are not replicated
 
-- In the Always On configuration, only the `ccxdb` is replicated.
-- Data loss may occur for other user-created databases, as they are not transferred to the replica during the add node process. Therefore, they may be lost if a failover, automatic repair, or any other life-cycle management event occurs.
+In the Always On configuration, only `ccxdb` is replicated to the secondary. Databases that you create are not:
+
+- They exist only on the current primary.
+- They are not copied to a new node that CCX adds, for example after an automatic repair.
+- They can be lost after a failover, an automatic repair or another lifecycle operation.
+
+Store data that must be highly available in `ccxdb`.

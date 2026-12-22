@@ -1,148 +1,102 @@
-# Parameter Groups
-*Introduced in v.1.51*
+# Parameter groups
 
-Parameter Groups is a powerful new feature introduced in version 1.51 of CCX. It enables users to manage and fine-tune database parameters within a group, simplifying configuration and ensuring consistency across datastores.
+Available from CCX 1.51.
 
-## Overview
+A parameter group is a named set of database parameter values for one database, version and configuration. You assign the group to one or more datastores, and CCX applies its values to every node of those datastores. When you change a value in the group, CCX applies the change to all datastores that use the group.
 
-With Parameter Groups, users can:
+A datastore uses at most one parameter group at a time.
 
-- Create new parameter groups with customized settings.
-- Assign parameter groups to specific datastores.
-- Edit and update parameters within a group.
-- Delete unused parameter groups.
-- Automatically synchronize parameter changes with associated datastores.
+## Prerequisites
 
-:::note
+- A MariaDB, MySQL, PostgreSQL or Valkey datastore, or one that you are about to deploy. Parameter groups are not available for Microsoft SQL Server.
+- To assign a group, the group must have the same database, version and configuration as the datastore.
 
-A datastore can only be associated with one parameter group at a time. Changes to parameters are automatically propagated to all associated datastores.
+## Create a parameter group
+
+1. In the project, go to the **DB Parameters** tab.
+2. Click **+ Create new group**.
+3. In the **Create new DB parameter group** dialog, enter a **Group name** and a **Description**.
+4. Select the **Vendor**, the **Version** and the **Configuration**, for example MySQL, 8.4 and Primary / Replicas. They must match the datastores that will use the group.
+
+    The dialog shows the parameters you can change, with their **Current Value** and the **Max**, **Min** and default values.
+
+5. Change the **Current Value** of each parameter you want to set.
+6. Click **Create**.
+
+    ![Create new DB parameter group dialog](../images/pg_create_a_new_parameter_group_part1.png)
+
+The group appears in the list on the **DB Parameters** tab, with its **Group Name**, **Vendor and Version**, **Datastores** and **Descriptions**.
+
+![List of parameter groups on the DB Parameters tab](../images/pg_overview_showing_all_parameter_groups.png)
+
+## Assign a parameter group when you deploy a datastore
+
+1. Click **+ Create datastore**.
+2. In the **Configuration** step, open **Advanced Settings**.
+3. Under **DB Settings**, select the group in **Parameter Group**.
+
+    ![Parameter Group field under DB Settings in the Create datastore wizard](../images/pg_assign_create_datastore.png)
+
+4. Complete the wizard and click **Finish**.
+
+**Parameter Group** lists only the groups with the same database, version and configuration as the datastore. If the list is empty, create a matching group first.
+
+See [Deploy a datastore](Deploy-a-Datastore.md) for the other steps of the wizard.
+
+## Assign a parameter group to an existing datastore
+
+1. Open the datastore and go to the **Settings** tab, then **DB Parameters**.
+2. Click **Assign existing group**. If the datastore already has a group, click **Change group**.
+3. In the **Assign DB parameter group** dialog, select the group in **DB parameter group**.
+4. Click **Save**.
+
+    ![Assign DB parameter group dialog](../images/pg_assign_parameter_group_to_datastore.png)
+
+The **DB Parameters** subtab shows the group with the status **Pending** while CCX applies the values, and then **Synced**. The job also appears on the **Events & Logs** tab.
+
+![Parameter group with the Pending status on the DB Parameters subtab](../images/pg_showing_sync_in_progress_pending.png)
+
+If the status is **Not Synced** or **Sync Failed**, click **Re-sync group** to apply the values again. Check the **Events & Logs** tab for the cause of a failed job.
+
+Some parameters take effect only after the database restarts. After you change such a parameter, reboot the nodes one at a time. See [Reboot a node](Reboot-a-node.md).
+
+## Edit a parameter group
+
+1. In the project, go to the **DB Parameters** tab.
+2. In the row of the group, click **⋯** in the **Actions** column, then **Edit**.
+
+    ![Actions menu of a parameter group with Edit, Duplicate and Delete](../images/pg_actions_on_a_parameter_group.png)
+
+3. In the **Edit DB parameter group** dialog, change the parameter values.
+4. Click **Update**, then **Yes** to confirm.
+
+CCX applies the new values to every datastore that uses the group. Check the status on the **DB Parameters** subtab of each datastore.
+
+You can also open the editor from the datastore: go to the **Settings** tab, then **DB Parameters**, and click the edit icon next to the group name.
+
+:::warning
+
+An edit changes the live configuration of every datastore that uses the group. Test a change on a test datastore first. To change only one datastore, duplicate the group, edit the copy and assign the copy to that datastore.
 
 :::
 
----
+## Duplicate a parameter group
 
+1. In the project, go to the **DB Parameters** tab.
+2. In the row of the group, click **⋯** in the **Actions** column, then **Duplicate**.
 
-## Features
+CCX creates a copy with the same values and the name `<GROUP_NAME>_COPY`. The copy is not assigned to any datastore.
 
-### 1. Creating a Parameter Group
+## Delete a parameter group
 
-Users can create a new parameter group to define custom configurations for their databases.
+You can delete a group only when no datastore uses it. Assign another group to its datastores first.
 
-**Steps to Create a New Parameter Group:**
+1. In the project, go to the **DB Parameters** tab.
+2. In the row of the group, click **⋯** in the **Actions** column, then **Delete**.
+3. Click **Yes** to confirm.
 
-1. Navigate to the **DB Parameters** section.
-2. Click on the **+ Create new group** button.
-3. Fill in the required details:
-   - **Group Name**: A unique name for the parameter group.
-   - **Description**: A brief description of the group.
-   - **Vendor**: Select the database type (e.g., MySQL, PostgreSQL, Redis).
-   - **Version**: Specify the database version.
-   - **Configuration**: Choose the type of configuration (e.g., Primary/Replica).
-4. Customize the parameter values as needed.
-5. Click **Create** to save the new group.
+## Related
 
-![Create a parameter group](../images/pg_create_a_new_parameter_group_part1.png)
-
----
-
-### 2. Assigning a Parameter Group to a Datastore
-
-Once created, parameter groups can be assigned to datastores to apply the defined settings.
-The parameter can be assigned to an existing datastore or when a datastore is created.
-
-**Steps to Assign a Parameter Group in the Deployment wizard:**
-1. Open the Create datastore wizard
-2. In the Configuration step, press Advanced, and select the parameter group under DB Settings. 
-![Assign a parameter group to the datastore](../images/pg_assign_create_datastore.png)
-
-:::note 
-Please note that atleast one parameter group must exist matching the vendor, version and configuration. 
-:::
-
-
-**Steps to Assign a Parameter Group to an existing datastore:**
-
-1. Navigate to the datastore you want to configure.
-2. Go to the **DB Parameters** tab.
-3. Click **Change group** or **Assign group**.
-4. Select the desired parameter group from the dropdown.
-5. Click **Save** to apply the group to the datastore.
-
-The system will display the synchronization status (e.g., Pending or Synced) after assigning the group.
-
-![Assign a parameter group to datastore](../images/pg_assign_parameter_group_to_datastore.png)
-
----
-
-### 3. Viewing and Managing Parameter Groups
-
-Users can view all parameter groups in the **DB Parameters** section. For each group, the following details are displayed:
-
-- **Group Name**
-- **Vendor and Version**
-- **Datastores**: Associated datastores.
-- **Descriptions**
-
-![View parameter groups](../images/pg_overview_showing_all_parameter_groups.png)
-
-From this view, users can:
-
-- **Edit**: Modify the group’s parameters.
-- **Duplicate**: Create a copy of the group.
-- **Delete**: Remove the group.
-
-
-![Parameter group actions](../images/pg_actions_on_a_parameter_group.png)
-
----
-
-### 4. Editing a Parameter Group
-
-Parameter groups can be updated to reflect new configurations. Any changes are automatically synchronized with associated datastores.
-
-**Steps to Edit a Parameter Group:**
-
-1. Navigate to the **DB Parameters** section.
-2. Click on the three-dot menu next to the group you want to edit.
-3. Select **Edit**.
-4. Update the parameter values as needed.
-5. Click **Save**.
-
----
-
-### 5. Deleting a Parameter Group
-
-Unused parameter groups can be deleted to maintain a clean configuration environment.
-
-**Steps to Delete a Parameter Group:**
-
-1. Navigate to the **DB Parameters** section.
-2. Click on the three-dot menu next to the group you want to delete.
-3. Select **Delete**.
-4. Confirm the deletion.
-
-:::note 
-A parameter group cannot be deleted if it is assigned to a datastore.
-:::
----
-
-### 6. Synchronization
-
-Once a parameter group is assigned to a datastore, the parameters are automatically synchronized. The status of synchronization (e.g., Pending or Synced) is visible in the **DB Parameters** tab of the datastore, and also in **Events & Logs**.
-
-![sync parameter groups](../images/pg_showing_sync_in_progress_pending.png)
-
-
----
-
-## Best Practices
-
-- **Use Descriptive Names**: Give parameter groups clear, descriptive names to make them easily identifiable.
-- **Regular Updates**: Regularly review and update parameter groups to optimize database performance.
-- **Monitor Sync Status**: Always verify that parameter changes are properly synced to the datastores.
-
----
-
-## Conclusion
-
-Parameter Groups in CCX provide a centralized and efficient way to manage database configurations. By grouping parameters and syncing them to datastores, users can ensure consistency, reduce manual errors, and improve overall system performance.
+- [Change datastore settings](Datastore-settings.md)
+- [Reboot a node](Reboot-a-node.md)
+- [Terraform provider](Terraform-provider.md)

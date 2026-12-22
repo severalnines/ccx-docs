@@ -1,76 +1,87 @@
-# Datastore Settings 
+# Change datastore settings
 
-In the settings section of your datastore, there are two primary configuration options: **General** and **DB Parameters**.
+The **Settings** tab of a datastore has two subtabs:
 
-The **General** settings section allows you to configure high-level settings for your datastore. This may include basic configurations such as **Datastore Name**, storage options, and general system behavior.
+- **General**: the datastore name, the maintenance window, auto scaling of storage, notification recipients, and downloads of the database credentials and CA certificate.
+- **DB Parameters**: the parameter group of the datastore and the current values of its database parameters.
 
-The **DB Parameters** section is used for fine-tuning your database. Here, you can adjust specific database settings such as memory allocation, query behavior, or performance-related parameters. These settings allow for a deeper level of control and optimization of the datastore for your specific workload.
+## Prerequisites
 
-## Database Parameters
-Please see [Configuration management](Config-management.md).
+- A datastore in the **Available** state.
 
-## Changing the Datastore Name in CCX
+## Rename the datastore
 
-The **Datastore Name** in CCX is an identifier for your datastore instance, and it is important for proper organization and management of multiple datastores. The name can be set when creating a datastore or changed later to better reflect its purpose or environment.
+The datastore name identifies the datastore in the CCX UI. It does not change the connection hostnames.
 
-![img](../images/change_name.png)
+1. Open the datastore and go to the **Settings** tab, then **General**.
+2. Under **Datastore name**, enter the new name in **Name**.
+3. Press Enter, or click outside the field. CCX saves the new name. There is no **Save** button.
 
-## Notifications in CCX
-*Introduced in v.1.50.*
+The new name appears in the breadcrumb at the top of the page and in the datastore list.
 
-The **Notifications** feature in CCX allows you to configure email alerts for important system events. These notifications help ensure that you are aware of critical events happening within your environment, such as when the disk space usage exceeds a certain threshold or when important jobs are started on the datastore.
+![Datastore name field on the General subtab](../images/change_name.png)
 
-![img](../images/notifications.png)
+## Set the maintenance window
 
+CCX applies operating system and database updates in the maintenance window. See [Upgrades and lifecycle management](Upgrade-Lifecycle-mgmt.md).
 
-To configure recipients of notification emails, simply enter the email addresses in the provided field. Multiple recipients can be added by separating each email with a semicolon (`;`). 
+1. Go to the **Settings** tab, then **General**.
+2. Under **Maintenance**, select the **Day of the week**.
+3. Select the **Starting time**. The time is in UTC.
 
-If no email addresses are added, notifications will be disabled.
+If there is no pending update, **Maintenance** shows **Your system is up to date**.
 
-### Key Notifications:
-- **Disk Space Alerts:** When disk usage exceeds **85%**, a notification is sent to the configured recipients.
-- **Job Alerts:** Notifications are sent when significant jobs (such as data processing or backups) are initiated on the datastore.
+## Turn on auto scaling of storage
 
-This feature ensures that system administrators and key stakeholders are always up-to-date with the health and operations of the system, reducing the risk of unexpected issues.
+Available from CCX 1.50.
 
+With auto scaling on, CCX grows the storage of the datastore by 20% when the used space exceeds 75%. Without it, a datastore becomes read-only when a disk is 90% full.
 
-## Auto Scaling Storage Size in CCX
-*Introduced in v.1.50.*
+1. Go to the **Settings** tab, then **General**.
+2. Under **Auto scaling storage size**, turn the toggle on.
 
-CCX provides a convenient **Auto Scaling Storage Size** feature that ensures your system never runs out of storage capacity unexpectedly. By enabling this feature, users can automatically scale storage based on usage, optimizing space management. 
+CCX sends an email to the notification recipients when it resizes the storage. To grow the storage manually, see [Scale a datastore](Scale-a-Datastore.md#scale-storage).
 
-![img](../images/autoscale_storage.png)
+## Change notification recipients
 
-When **Auto Scale** is turned **ON**, the system will automatically increase the storage size by **20%** when the used space exceeds **75%** of the allocated storage. This proactive scaling ensures that your system maintains sufficient space for operations, preventing service interruptions due to storage constraints.
+Available from CCX 1.50.
 
-### Key Benefits:
-- **Automatic scaling** by 20% when usage exceeds 75%.
-- Ensures consistent performance and reliability.
-- Eliminates the need for manual storage interventions.
+CCX sends email notifications for events on the datastore, for example when it upgrades the datastore or resizes the storage. See [Notifications](../Reference/Notifications.md) for the list.
 
-This feature is especially useful for dynamic environments where storage usage can rapidly change, allowing for seamless growth as your data expands.
+1. Go to the **Settings** tab, then **General**.
+2. Under **Notifications**, enter the email addresses of the recipients. Separate the addresses with a semicolon (`;`).
+3. To stop the notifications, remove all addresses.
 
-## Authentication in CCX
-*Introduced in v.1.49.*
+You can also set the recipients when you deploy the datastore, under **Advanced Settings**.
 
-The **Authentication** section in CCX allows users to download credentials and CA certificates, which are essential for securing communication between the system and external services or applications.
+## Download the credentials and the CA certificate
 
+Available from CCX 1.49.
 
-### Credentials
-The **Credentials** download provides the necessary authentication details, such as API keys, tokens, or certificates, that are used to authenticate your system when connecting to external services or accessing certain system resources. These credentials should be securely stored and used only by authorized personnel.
+The **Authentication** section has two downloads:
 
-![img](../images/download_ca.png)
+- **Credentials**: the database credentials of the datastore.
+- **CA Certificate**: the certificate of the certificate authority that signed the server certificates of the datastore. Use it in your clients to verify the server, for example with `sslmode=verify-full` on PostgreSQL.
 
-To download the credentials, simply click the **Download** button.
+1. Go to the **Settings** tab, then **General**.
+2. Under **Authentication**, click **Download** next to **Credentials** or **CA Certificate**.
 
-### CA Certificate
-The **CA Certificate** ensures secure communication by verifying the identity of external systems or services through a trusted Certificate Authority (CA). This certificate is critical when establishing secure connections like HTTPS or mutual TLS (mTLS).
+![Authentication section with the CA Certificate download](../images/download_ca.png)
 
-To download the CA Certificate, click the **Download** button next to the **CA Certificate** section.
+Store the credentials in a safe place. Anyone with the credentials and network access from a [trusted source](Firewall.md) can connect to the database.
 
-### Security Considerations:
-- **Keep credentials secure**: After downloading, ensure the credentials and certificates are stored in a secure location and only accessible by authorized personnel.
-- **Use encryption**: Where possible, encrypt your credentials and certificates both at rest and in transit.
-- **Regularly rotate credentials**: To maintain security, periodically rotate your credentials and update any related system configurations.
+## Change database parameters
 
-This **Authentication** section is vital for maintaining a secure and trustworthy communication environment in your CCX setup.
+Database parameters are set with a parameter group. A datastore uses at most one parameter group.
+
+1. Go to the **Settings** tab, then **DB Parameters**.
+2. If the datastore has no parameter group, the subtab says so and shows the current parameter values. Click **Create a group** to create one.
+3. To create, assign and edit parameter groups, follow [Parameter groups](Parameter-group.md).
+
+Some parameters take effect only after a node restarts. See [Reboot a node](Reboot-a-node.md).
+
+## Related
+
+- [Parameter groups](Parameter-group.md)
+- [Notifications](../Reference/Notifications.md)
+- [Upgrades and lifecycle management](Upgrade-Lifecycle-mgmt.md)

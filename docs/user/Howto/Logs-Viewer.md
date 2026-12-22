@@ -1,18 +1,27 @@
-# Logs Viewer
+# View database logs
 
-The Logs Viewer provides a comprehensive view of Database logs. The generated logs can be accessed for troubleshooting. 
-It provides real-time access to essential logs, such as error logs, slow query logs though UI.
+The **Logs** section of the **Events & Logs** tab lists the log files of the database, such as the error log. You can read a log file in the CCX UI or download it, for example to troubleshoot a failed query or a node that does not start.
 
-## Logs Viewer Columns
+For the jobs that ran on the datastore and for the audit log, see [View events and the audit log](Event-viewer.md).
 
-- **Name**: The file path or identifier of the log file.
-- **When**: The timestamp indicating the most recent update or entry in the log file.
-- **Actions**: Options to view, download the log file for further analysis.
+## Prerequisites
 
-## Example Logs
+- A datastore in the **Available** state.
 
-![Logs viewer](../images/logs.png)
+## View or download a log file
 
----
+1. Open the datastore and go to the **Events & Logs** tab.
+2. Find the file in the **Logs** section. The table shows:
+    - **Name**: the path of the log file on the node, for example `/var/log/mysql/error.log`.
+    - **When**: the time of the last change to the file.
+3. In the row of the file, click **⋯**.
+4. Click **View Log** to read the file in the CCX UI, or **Download** to save it.
 
-The Logs Viewer is a critical tool for system administrators, enabling real-time monitoring and investigation of log files. With clear timestamps and actionable options, it ensures efficient identification and resolution of issues to maintain the stability of datastore operations.
+![Logs section with two MySQL log files](../images/logs.png)
+
+The files depend on the database. For example, PostgreSQL writes one file per day, named `postgresql-<DATE>.log`.
+
+## Related
+
+- [View events and the audit log](Event-viewer.md)
+- [Change database parameters](Datastore-settings.md#change-database-parameters)

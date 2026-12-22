@@ -29,8 +29,9 @@ An instantion of the docs is available here [https://severalnines.github.io/ccx-
 ```
 node convert_sidebars.js
 python3 convert_sidebars.py > mkdocs-nav.yml
-python3 convert_admonitons.py
 ```
+
+The script prints a complete MkDocs configuration. Copy only the `nav:` entries you changed into `mkdocs.yml`, and keep the rest of `mkdocs.yml` as it is. Check that `sidebars.ts` and `mkdocs.yml` list the same pages.
 
 ## Website
 

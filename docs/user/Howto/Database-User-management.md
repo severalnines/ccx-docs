@@ -1,69 +1,73 @@
-# Database User Management
-CCX allows you to create admin users. These users can in turn be used to create database uses with lesser privileges.
-Privileges and implementation is specific to the type of database. Admin users can be created for the following databases:
-* PostgreSQL
-* MySQL
-* MariaDb
-* Valkey
-* Microsoft SQL Server
+# Manage database users
 
+On the **Users** tab of a datastore, you create admin users, delete users and generate connection strings. Every datastore has the default admin user `ccxadmin`. Use admin users to create other users with fewer privileges, with SQL or the database's own tools.
+
+The privileges of an admin user depend on the database. For database-specific details, see:
+
+- [MySQL user management](../Reference/Products/MySQL/User-Management.md)
+- [Valkey user management](../Reference/Products/Valkey/User-Management.md)
+- [SQL Server user management](../Reference/Products/MSSQLServer/User-Management.md)
+
+## Prerequisites
+
+- A datastore in the **Available** state.
+- To connect with a user, the IP address of your client added as a trusted source. Accounts can connect only from trusted sources. See [Firewall](Firewall.md).
 
 ## List database users
 
-To list database users do **Navigate to the Users Tab:**:
+1. Open the datastore and go to the **Users** tab.
+2. Look at the table. It shows the **Account**, its **Privileges** and the **Actions**. On MySQL, it also shows the **Authentication Plugin**.
 
-   ![List Database User](../images/listusers2.png)
+![Users tab with the ccxadmin user and one admin user](../images/listusers2.png)
 
-## Creating an Admin User
+## Create an admin user
 
-To create a new admin user, follow these steps:
+1. Go to the **Users** tab.
+2. Click **Create Admin user**.
+3. Enter the **Username** and the **Password**.
+4. Fill in the fields for your database:
+    - **PostgreSQL**:
+        - **Grant host-level control (PostgreSQL SUPERUSER)**: gives the user the PostgreSQL `SUPERUSER` attribute.
+        - **Create own database**: creates a database for the user.
+    - **MySQL** and **MariaDB**:
+        - **Database name**: the database the user gets privileges on.
+        - **Authentication plugin**: the default is `caching_sha2_password`.
+5. Click **Create**.
 
-1. **Navigate to Users Tab:**
+![Create Admin user dialog for MySQL](../images/createusermysql.png)
 
-    - Go to the **Users** section from the main dashboard.
+The new user appears in the table on the **Users** tab.
 
-2. **Click on Create Admin User:**
+## Delete a database user
 
-    Below is the MySQL interface described, but the interface is similar for the other database types
+1. Go to the **Users** tab.
+2. In the row of the user, click the delete icon in the **Actions** column.
+3. Confirm the deletion.
 
-    - A form will appear prompting you to enter the following details:
-    - **Username:** Specify the username for the new admin.
-    - **Password:** Enter a strong password for the admin user.
-    - **Database Name:** Select or specify the database this user will be associated with.
-    - **Authentication Plugin:** Choose the authentication method for the user. Available options:
-        - `caching_sha2_password` (default)
-        - `mysql_native_password` (for MySQL compatibility)
+![Delete user confirmation](../images/dropuser.png)
 
-    ![Create Admin User](../images/createusermysql.png)
+You cannot delete `ccxadmin`.
 
-## Deleting a database user
+## Generate a connection string
 
-**Delete User:** To delete a user, click on the red delete icon beside the user entry.
-A confirmation dialog will appear before the user is removed.
+The **Connection assistant** generates connection strings for common drivers and languages, such as JDBC.
 
-![Delete User Confirmation](../images/dropuser.png)
+1. Go to the **Users** tab.
+2. Click **Connection assistant**.
+3. Select the **Database user**, the **Database name** and the **Endpoint** (primary or replica).
+4. Under **Connection string examples**, select the **Technology**.
+5. Copy the connection string and replace the password placeholder with the password of the user.
 
-## Connection assistant
+For example, a JDBC connection string for PostgreSQL that verifies the server certificate looks like this:
 
-CCX provides a **Connection Assistant** to help configure connection strings for your database clients.
+```java
+String url = "jdbc:postgresql://<HOST>:<PORT>/<DATABASE>?sslmode=verify-full&sslrootcert=<PATH_TO_CA_CERTIFICATE>";
+Connection conn = DriverManager.getConnection(url, "<USERNAME>", "<PASSWORD>");
+```
 
-![Connection assistant](../images/connectionassistant.png)
+`<PATH_TO_CA_CERTIFICATE>` is the CA certificate you download from the **Settings** tab. See [Download the credentials and the CA certificate](Datastore-settings.md#download-the-credentials-and-the-ca-certificate).
 
+## Related
 
-1. **Configure Database User and Database Name:**
-    - Select the database user and the database name.
-    - Choose the **Endpoint** type (Primary or Replica).
-
-2. **Connection String Generation:**
-    - Based on the selected options, a connection string is generated for various technologies, including:
-        - JDBC
-        - ODBC
-        - Python (psycopg2)
-        - Node.js (pg)
-
-3. **Example:**
-
-    ```java
-    String url = "jdbc:postgresql://<host>:<port>/<dbname>?verifyServerCertificate=true&useSSL=true&requireSSL=true";
-    myDbConn = DriverManager.getConnection(url, "<username>", "<password>");
-    ```
+- [Manage databases](Database-Db-management.md)
+- [Firewall](Firewall.md)

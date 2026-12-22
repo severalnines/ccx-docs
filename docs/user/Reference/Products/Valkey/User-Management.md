@@ -1,60 +1,50 @@
-# User Management
+# User management
 
-CCX simplifies Valkey user management by providing a clear and intuitive user interface for managing privileges and accounts. Below are detailed instructions and explanations for managing Valkey users within the CCX environment.
+You manage Valkey users on the **Users** tab of the datastore. CCX creates each user as a Valkey ACL user, with the privileges you enter.
 
-## Viewing Existing Users
+## View users
 
-To view existing Valkey users:
+Open the datastore and go to the **Users** tab. The list shows each user with these columns:
 
-1. Navigate to the **Users** section in your CCX Valkey cluster.
-2. Here you'll see a list of existing user accounts along with their associated privileges.
+- **Account**: the username.
+- **Privileges**: the ACL rules of the user.
+- **Actions**: options to manage or delete the user.
 
-![list users](../../../images/list_redis_valkey_users.png)
+![Users tab of a Valkey datastore with the list of users](../../../images/list_redis_valkey_users.png)
 
-### User Information Displayed:
-- **Account:** Username of the Valkey user.
-- **Privileges:** Specific privileges granted or filtered out.
-- **Actions:** Options to manage (modify/delete) the user.
+## Create an admin user
 
-> **Note:** By default, the `-@admin` privilege is filtered out for security purposes.
+### Prerequisites
 
-## Creating a New Valkey Admin User
+- A Valkey datastore in the **Available** state.
 
-![create admin user](../../../images/create_admin_user_redis_valkey.png)
+### Steps
 
-To create a new Valkey admin user:
+1. Open the datastore and go to the **Users** tab.
+2. Click **Create Admin user**.
+3. Enter the **Username** and the **Password**.
+4. In **Categories**, enter the command categories the user can run. Start each category with `+@` to allow it or `-@` to deny it. The default is `+@all`.
+5. Optionally, restrict the user further:
 
-1. Click on the **Create Admin user** button.
-2. Fill in the required fields:
+   - **Commands**: commands to allow or deny. Start each command with `+` or `-`, for example `+get -set`.
+   - **Keys**: key patterns the user can access. Start each pattern with `~`, for example `~app:*`. `~*` gives access to all keys.
+   - **Channels**: Pub/Sub channel patterns the user can access. Start each pattern with `&`, for example `&news.*`. `&*` gives access to all channels.
+6. Click **Create**.
 
-   - **Username:** Enter the desired username.
-   - **Password:** Enter a secure password for the user.
-   - **Categories:** Enter the privilege categories. By default, using `+@all` will grant all privileges except those explicitly filtered (e.g) `-@admin`).
+![Create Admin user dialog with the Categories, Commands, Keys and Channels fields](../../../images/create_admin_user_redis_valkey.png)
 
-3. Optionally, you can define more granular restrictions:
+Separate several entries in a field with spaces. Key and channel patterns only grant access: Valkey ACLs have no rule that denies access to a single key or channel. To limit a user to some keys, enter only the patterns for those keys.
 
-   - **Commands:** Enter commands to explicitly allow (`+`) or disallow (`-`). For example:
-     - Allow command: `+get`
-     - Disallow command: `-get`
+For the full ACL syntax, see [ACL](https://valkey.io/topics/acl/) in the Valkey documentation.
 
-   - **Channels:** Specify Valkey Pub/Sub channels. You can allow (`&channel`) or disallow (`-&channel`).
+## Default privilege filtering
 
-   - **Keys:** Specify key access patterns. Use the syntax `~key` to allow or `~-key` to disallow access to specific keys or patterns.
+CCX always adds `-@admin` to the categories of a user. Users created in CCX cannot run administrative commands, such as `CONFIG SET`, `SHUTDOWN` or `REPLICAOF`. You cannot grant the `@admin` category through the CCX UI.
 
-4. After completing the form, click on the **Create** button to save the new user.
+## Firewall and access control
 
-## Default Privilege Filtering
+Users can connect only from trusted sources. See [Firewall](../../../Howto/Firewall.md).
 
-CCX ensures the security of your Valkey instance by automatically filtering potentially harmful privileges:
+## Related
 
-- **`-@admin`:** Restricts administrative commands.
-
-These privileges cannot be granted through CCX's standard user interface for security reasons.
-
-## Firewall and Access Control
-
-User accounts in CCX Valkey clusters are protected by built-in firewall rules:
-
-- **Accounts** are only allowed to connect from trusted sources defined in the firewall settings.
-
-Ensure your firewall rules are properly configured to maintain secure access control to your Valkey users.
+- [Database user management](../../../Howto/Database-User-management.md)

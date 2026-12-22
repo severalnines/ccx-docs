@@ -1,21 +1,23 @@
 # Backup
 
-Mariabackup is used to create backups.
+CCX backs up MariaDB datastores with `mariadb-backup` (formerly called Mariabackup). The **Backups** tab shows it as `mariabackup`. To view backups and change the schedule in the CCX UI, see [Backup and restore](../../../Howto/Restore-backup.md).
 
-CCX backups the Primary server. In multi-primary setups the node with the highest `wsrep_local_index` is elected.
+## Backup method and schedule
 
-## Backup Storage
+CCX takes full and incremental backups with `mariadb-backup`, and backs up the binary logs for point-in-time recovery. The **Backups** tab, under **Backup Schedules**, lists the schedules of your datastore and when they run. See [Restore](restore.md) for how CCX uses these backups.
 
-Backups are streamed directly to S3 staroge.
+You can pause a schedule or change when it runs. Pausing or changing a schedule affects only future backups.
+
+## Backup host
+
+CCX takes backups from the primary. In a Multi-Primary datastore, CCX uses the node with the highest `wsrep_local_index`.
+
+## Backup storage
+
+CCX streams backups directly to S3-compatible object storage. Backups are not stored on the database nodes.
 
 ## Backup locks
 
-Mariabackup blocks DDL operations during the backup using the `--lock-ddl` flag.
-Any attempt to `CREATE`, `ALTER`, `DROP`, `TRUNCATE` a table during backup creation will be locked with the status `Waiting for backup lock` (see `SHOW FULL PROCESSLIST`).
-In this case, wait for the backup to finish and, perform the operation later.
+`mariadb-backup` blocks DDL statements while a backup runs. A `CREATE`, `ALTER`, `DROP` or `TRUNCATE` statement on a table waits until the backup is finished. `SHOW FULL PROCESSLIST` shows such a statement with the state `Waiting for backup lock`.
 
-Also see the section 'Schedule'.
-
-## Schedule
-
-The backup schedule can be tuned and backups can be paused
+If a DDL statement waits for the backup lock, wait for the backup to finish, then run the statement again.

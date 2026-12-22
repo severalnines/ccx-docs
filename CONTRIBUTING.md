@@ -2,6 +2,17 @@
 
 * All documentation files must be written in markdown format under the `docs` directory. File name should be suffixed with `.md`.
 * A basic markdown syntax can be found here: https://www.markdownguide.org/basic-syntax/
+* Follow the [CCX documentation style guide](STYLE-GUIDE.md) for page structure, terminology, formatting and navigation.
+
+## Ownership and review
+
+| | |
+|---|---|
+| Owner | The CCX team owns the Admin Guide and the User Guide. |
+| Change rule | A pull request that changes the CCX UI or behavior described in the User Guide updates the affected pages in the same release. |
+| Review cadence | Once per quarter, the CCX team reviews the whole User Guide against the current release. |
+| Quarterly review checklist | Run `yarn build` and fix every `Broken link` and `Broken anchor` warning. Check [Supported databases](docs/user/Reference/Supported-Databases.md) against the deploy wizard and the upstream end-of-life dates. Walk through each how-to in a running CCX and update steps and labels that changed. Check that `sidebars.ts` and `mkdocs.yml` list the same pages. |
+| Questions | Ask in the CCX team channel, or open an issue in this repository. |
 
 ## Docusaurus-MkDocs compatibility guide
 

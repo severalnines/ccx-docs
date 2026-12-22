@@ -1,98 +1,85 @@
-# Backup and Restore
+# Back up and restore a datastore
 
-The **Backup and Restore** feature provides users with the ability to create, view, and restore backups for their databases. This ensures data safety and allows recovery to previous states if necessary.
+CCX backs up every datastore on a schedule. This page explains the backup schedules and how to restore a backup on the same datastore. To restore a backup into a new datastore instead, see [Create a datastore from a backup](Create-Datastore-From-Backup.md).
 
-## Backup List View
+## Prerequisites
 
-In the **All Backups** tab, users can view all the backups that have been created. The table provides essential information about each backup, such as:
+- A datastore in the **Available** state, with at least one completed backup.
+- To restore: no application writes that you still need. A restore overwrites the current data.
 
-- **Method**: The tool or service used to perform the backup (e.g., `mariabackup`).
-- **Type**: The type of backup (e.g., full backup).
-- **Status**: The current state of the backup (e.g., `Completed`).
-- **Started**: The start time of the backup process.
-- **Duration**: How long the backup process took.
-- **Size**: The total size of the backup file.
-- **Actions**: Options to manage or restore backups.
+## How CCX backs up a datastore
 
-### Example Backup Table
+The **Backups** tab has two subtabs:
 
-![Backup table](../images/restore_backup.png)
+- **All Backups**: the backups taken, with their method, type, status, start time, duration and size.
+- **Backup Schedules**: the schedules, with their **Method**, **Type**, **Status**, **Host**, **Recurrence** and **Action**.
 
-Users can manage their backups using the "Actions" menu, where options such as restoring a backup are available.
+The default schedules depend on the database:
 
-## Backup Schedules View
+| Database | Default backups |
+|---|---|
+| PostgreSQL | A full backup with `pg_basebackup` once a day. |
+| MySQL | A full backup with `xtrabackup` once a day, an incremental backup with `xtrabackup` every hour, and the binary logs every minute. |
+| MariaDB | Full and incremental backups with `mariabackup`. |
+| Valkey | RDB and AOF files. See [Valkey backup](../Reference/Products/Valkey/backup.md). |
+| Microsoft SQL Server | Full, differential and log backups. See [SQL Server backup and restore](../Reference/Products/MSSQLServer/backup-restore.md). |
 
-The **Backup Schedules** allows users to manage scheduled backups for their datastore. Users can configure automatic backup schedules to ensure data is periodically saved without manual intervention.
+The **Recurrence** column shows the schedule as a cron expression in UTC. For example, `TZ=UTC 15 1 * * *` runs every day at 01:15 UTC.
 
-### Backup Schedule Table
+![Backup Schedules subtab with the Pause and Edit actions](../images/backup_schedule.png)
 
-The schedule table shows the details of each scheduled backup, including:
+### Change the retention period
 
-- **Method**: The tool or service used to perform the backup (e.g., `mariabackup`).
-- **Type**: The type of backup, such as `incremental` or `full`.
-- **Status**: The current state of the scheduled backup (e.g., `Active`).
-- **Host**: The host that the backup schedule runs against.
-- **Recurrence**: The schedule's frequency, showing the cron expression used for the schedule (e.g., `TZ=UTC 5 * * *`).
-- **Action**: Options to manage the schedule, such as **Pause** or **Edit**.
+1. Open the datastore and go to the **Backups** tab.
+2. Click **Backup settings**.
+3. Enter the **Retention period (days)**.
 
-### Example Backup Schedule Table:
+CCX deletes backups that are older than the retention period.
 
-![Backup Schedule Options](../images/backup_schedule.png)
+### Edit or pause a backup schedule
 
-### Managing Backup Schedules
+1. Go to the **Backups** tab, then **Backup Schedules**.
+2. In the row of the schedule, click **⋯**, then **Edit** or **Pause**.
+3. If you edit the schedule, select **Hourly** or **Daily**, and set the interval and the start time in UTC.
+4. Click **Save**.
 
-The **Action** menu next to each schedule allows users to:
+![Edit full backup schedule dialog](../images/backup_schedule_edit.png)
 
-- **Pause**: Temporarily stop the backup schedule.
-- **Edit**: Adjust the backup schedule settings, such as its frequency or time.
+Changes to a schedule apply only to future backups. Backups that already exist do not change.
 
-### Editing a Backup Schedule
+## Restore a backup
 
-When editing a backup schedule, users can specify:
+:::danger
 
-- **Frequency**: Choose between `Hourly` or `Daily` backups.
-- **Time**: Set the exact time when the backup will start (e.g., 05:00 UTC).
-
-For example, in the **Edit Full Backup Schedule** dialog, you can configure a full backup to run every day at a specified time. Adjust the settings as needed and click **Save** to apply the changes.
-
-### Example Backup Schedule Edit Dialog:
-
-![Edit Full Backup Schedule](../images/backup_schedule_edit.png)
-
-This dialog allows you to easily adjust backup intervals, ensuring that backups align with your operational needs.
-
-:::note
-
-Editing or pausing a schedule will not affect the current backups already created. The changes will only apply to future backups.
+A restore overwrites the current data of the datastore. All changes made after the backup, or after the point in time you restore to, are lost.
 
 :::
 
-## Restore Backup
+1. Go to the **Backups** tab, then **All Backups**.
+2. In the row of the backup, click **⋯**, then **Restore**.
 
-To restore a backup, navigate to the **All Backups** tab, find the desired backup, and select the **Restore** action from the **Actions** menu. This opens the restore dialog, where the following information is displayed:
+    ![All Backups subtab with the actions menu](../images/restore_backup.png)
 
-- **Backup ID**: The unique identifier of the backup.
-- **Type**: The type of backup (e.g., full backup).
-- **Size**: The total size of the backup file.
+3. Check the **Backup ID**, **Type** and **Size** under **Backup info**.
+4. Optional: turn on **Use point in time recovery** and select the time to restore to. See [Point-in-time recovery](#point-in-time-recovery).
+5. Read the warning. It shows the creation time of the backup, for example `2024-10-03 05:00 UTC`.
+6. Click **Restore**.
 
-### Restore Settings
+![Restore a backup dialog](../images/restore_backup_dialog.png)
 
-- **Use Point in Time Recovery**: Option to enable point-in-time recovery for finer control over the restore process. PITR is only supported by Postgres, MySQL/MariaDb, and MS SQLServer.
+The datastore is unavailable to applications while the restore runs. Follow the progress on the **Events & Logs** tab. When the datastore is **Available** again, the restore is complete.
 
-By default, this option is turned off, allowing a full restoration from the selected backup.
+### Point-in-time recovery
 
-### Confirmation
+Point-in-time recovery restores a full backup and then replays the changes up to the time you select:
 
-Before initiating the restore, users are presented with a confirmation dialog:
+- **PostgreSQL**: replays the WAL. See [PostgreSQL restore](../Reference/Products/PostgreSQL/restore.md).
+- **MySQL** and **MariaDB**: replays the binary logs. See [MySQL restore](../Reference/Products/MySQL/restore.md) and [MariaDB restore](../Reference/Products/MariaDb/restore.md).
+- **Microsoft SQL Server**: the restore dialog lists restore points instead of a time selector. With the default schedule, there is a log backup about every 15 minutes. See [SQL Server backup and restore](../Reference/Products/MSSQLServer/backup-restore.md).
 
-> **You are going to restore a backup**  
-> You are about to restore a backup created on `03/10/2024 05:00 UTC`.  
-> This process will completely overwrite your current data, and all changes since your last backup will be lost.
+Valkey does not support point-in-time recovery.
 
-Users can then choose to either **Cancel** or proceed with the **Restore**.
+## Related
 
-### Example Restore Dialog:
-
-![Restore dialog](../images/restore_backup_dialog.png)
-
-This ensures that users are fully aware of the potential data loss before proceeding with the restore operation.
+- [Create a datastore from a backup](Create-Datastore-From-Backup.md)
+- [Export data or copy it to another datastore](Export-Data.md)
