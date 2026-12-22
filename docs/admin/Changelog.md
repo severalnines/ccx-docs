@@ -11,6 +11,23 @@ Downgrades are not supported.
 :::info
 Please read this section [Upgrading the Control Plane](Day2/Upgrading-the-Control-Plane.md) for more information how to upgrade.
 ::::
+## Release Notes - CCX - v1.59.0
+Release date: TBD
+
+:::note
+Upgrade notes:
+- Resources now belong to organizations. After the upgrade, the `ccx-migrate-org-owners` Job moves each user's datastores, VPCs and parameter groups to their personal organization. If it fails, the upgrade fails; check `kubectl -n <namespace> logs job/ccx-migrate-org-owners` and run `helm upgrade` again.
+- JWT integrations whose tokens carry no `org` claim must set `JWT_LEGACY_SUB_AS_ORG: "true"`, or their users get no organization and can't create datastores. See [Organizations in the JWT guide](Customisation/JWT.md#organizations).
+:::
+
+### New Features
+- Organizations and roles: users share datastores, VPCs and parameter groups through organizations, with the roles `admin`, `dba`, `developer` and `read`. See [Organizations](../user/Howto/Organizations.md). Set `FE_RBAC_ENABLED` to show them in the UI; see [Frontend customization](Customisation/Frontend.md#organizations)
+- JWT: the `org` claim sets the user's organizations and their role in each. See [Organizations in the JWT guide](Customisation/JWT.md#organizations)
+- JWT users with the `admin` role create OAuth2 API credentials for their organization
+
+### Known Limitations
+- Deleting a user through the admin API (`DELETE /admin/users/:id`) fails for the first JWT user of an organization, and does not delete the organization's datastores
+
 ## Release Notes - CCX - v1.58.3
 Release date: 17-12-2026
 

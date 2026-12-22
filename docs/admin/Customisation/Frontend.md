@@ -52,6 +52,30 @@ A number of variables is used to control the frontend. The enviroment variables 
   value: "true" # set it to true if you don't want to use the built-in `ccx-ui-auth` app. FE_AUTH_APP_URL *must* be set for this in order to work.
 - name: FE_EXTERNAL_CSS_URL
   value: "https://example.com/my.css" # stylesheet loaded at runtime to re-brand the UI. See the Theming and white-labeling guide for the supported theme tokens.
+- name: FE_RBAC_ENABLED
+  value: "true" # show organizations and hide actions the user's role does not allow. Defaults to false. See Organizations below.
+- name: FE_HIDE_ORG_MANAGEMENT
+  value: "true" # old UI (ccx-ui) only: hide the Organizations link even when FE_RBAC_ENABLED is on. Defaults to false.
+```
+
+### Organizations
+
+Since 1.59, resources belong to organizations, and each member has a role in them (see [Organizations](../../user/Howto/Organizations.md)). Two variables control how the UI shows this:
+
+| Variable | Default | UI | Effect |
+| --- | --- | --- | --- |
+| `FE_RBAC_ENABLED` | `false` | both | Shows the Organizations page and hides actions the user's role does not allow. When off, the UI shows every action; the API still enforces roles. |
+| `FE_HIDE_ORG_MANAGEMENT` | `false` | old UI (`ccx-ui`) only | Hides the Organizations link in the user menu, so users can't create organizations or invite members in CCX. Has an effect only when `FE_RBAC_ENABLED` is on. |
+
+If your portal manages organizations through the [JWT `org` claim](JWT.md#organizations), turn on role-based hiding and hide organization management:
+
+```yaml
+ccx:
+  services:
+    uiapp:
+      env:
+        FE_RBAC_ENABLED: "true"
+        FE_HIDE_ORG_MANAGEMENT: "true"
 ```
 
 ### Examples
