@@ -15,7 +15,7 @@ A restore overwrites all data in the datastore. Changes made after the restore p
 
 :::
 
-CCX restores the full `xtrabackup` backup and the incremental backups taken after it. With PITR, CCX then replays the binary logs up to the time you select. Without PITR, the datastore returns to the state of the backup.
+CCX restores the full `xtrabackup` backup and the incremental backups up to the one you select. With PITR, CCX then replays the binary logs up to the time you select. Without PITR, the datastore returns to the state of the backup.
 
 CCX backs up the binary logs every minute. See [Backup](Backup.md).
 

@@ -21,7 +21,7 @@ A datastore is a managed database service with one or more nodes. Use the **Crea
 6. On the **Resources** step, select:
     - **Instance**: the size of each node, in vCPUs and GB of RAM.
     - **Volume type**: the type of storage volume.
-    - **Storage size**: from 80 GB to 10000 GB.
+    - **Storage size**: the size of the storage volume of each node. The minimum and maximum depend on the volume type and your CCX installation. The dialog shows the allowed range.
 7. On the **Network settings** step, select the **Network type**:
     - **Private**: the datastore is reachable only from a VPC. Select a VPC or create one.
     - **Public**: the datastore has public addresses. Only [trusted sources](Firewall.md) can connect.
@@ -51,8 +51,8 @@ When the disk of a node is 90% full or more, the datastore becomes read-only. Tu
 
 ### MySQL and MariaDB
 
-- **Primary / Replicas** (recommended): asynchronous replication. Deploy 1 primary, 1 primary and 1 replica, or 1 primary and 2 replicas.
-- **Multi-Primary**: Galera replication. Every node accepts writes.
+- **Primary / Replicas** (shown as **Master / Replicas** in the console, recommended): asynchronous replication. Deploy 1 primary, 1 primary and 1 replica, or 1 primary and 2 replicas.
+- **Multi-Primary** (shown as **Multi-Master** in the console): Galera replication. Every node accepts writes. Deploy 1 or 3 nodes.
 
 On Multi-Primary, every table must have a primary key. Keep an odd number of nodes so the datastore keeps quorum.
 
@@ -60,7 +60,7 @@ On Multi-Primary, every table must have a primary key. Keep an odd number of nod
 
 PostgreSQL uses **Streaming Replication**. You can deploy 1 primary, 1 primary and 1 replica, or 1 primary and 2 replicas.
 
-The pgvector and PostGIS extensions are available from PostgreSQL 15. See [Extensions](../Reference/Products/PostgreSQL/extensions.md).
+The pgvector, PostGIS and pgAudit extensions are available from PostgreSQL 15. See [Extensions](../Reference/Products/PostgreSQL/extensions.md).
 
 ### Valkey
 
@@ -70,10 +70,10 @@ The Valkey/JSON and Valkey/Search extensions are available.
 
 ### Microsoft SQL Server
 
-Microsoft SQL Server is offered with a Standard license, and it is not available in every CCX installation. There are two configurations:
+Microsoft SQL Server is offered with a Standard edition license by default, and it is not available in every CCX installation. There are two configurations:
 
-- **Always On** (recommended): 1 primary and 1 secondary, with asynchronous commit.
-- **Single server**: one node. You cannot scale a Single server datastore.
+- **Always On** (shown as **Always On (async commit mode)** in the console, recommended): 1 primary and 1 secondary, with asynchronous commit.
+- **Single server**: one node. You cannot add nodes to a Single server datastore.
 
 See [Limitations](../Reference/Products/MSSQLServer/limitations.md).
 

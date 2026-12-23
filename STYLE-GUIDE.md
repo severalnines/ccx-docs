@@ -75,6 +75,8 @@ Use the names exactly as the CCX UI shows them.
 | parameter group | config template, configuration management |
 | OAuth2 | Oauth2, OAUTH2 |
 
+The console shows some configuration names from the CCX installation's configuration, and these differ from the names in the docs: **Master / Replicas** for Primary / Replicas, **Multi-Master** for Multi-Primary, and **Always On (async commit mode)** for Always On. Use the docs names, and on the first mention on each page add the console name, for example "Primary / Replicas (shown as **Master / Replicas** in the console)". This is the one exception to the rule that names match the UI exactly.
+
 Redis was the earlier in-memory offering. It is no longer offered for new datastores. The pages under `Products/Redis/` stay for existing users. Mark them as legacy, and write about Valkey everywhere else.
 
 ### UI elements

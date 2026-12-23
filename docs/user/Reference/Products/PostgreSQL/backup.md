@@ -5,7 +5,7 @@ CCX backs up PostgreSQL datastores with `pg_basebackup`, PostgreSQL's own tool f
 ## How backups are taken
 
 - Each backup is a full copy of the data directory of one node. It contains all databases on the datastore.
-- If the datastore has replicas, CCX takes the backup from a replica, so the backup does not load the primary. On a datastore with one node, CCX takes the backup from the primary.
+- By default, CCX takes the backup on the primary. To use a replica, edit the backup schedule and set the host to **Auto Select Replica**.
 - Backups are streamed directly to S3 storage. They are not written to the database server's disk first.
 
 ## WAL archiving

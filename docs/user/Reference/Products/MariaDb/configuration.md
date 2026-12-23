@@ -23,7 +23,8 @@ You cannot change `max_connections` or the InnoDB settings. CCX sets them from t
 ### innodb_log_file_size
 
 - 1024 MB if `innodb_buffer_pool_size` is 8192 MB or more.
-- 512 MB if `innodb_buffer_pool_size` is less than 8192 MB.
+- 512 MB if `innodb_buffer_pool_size` is 1024 MB or more.
+- Smaller if `innodb_buffer_pool_size` is less than 1024 MB.
 
 ### InnoDB options
 
@@ -60,8 +61,7 @@ A parameter group overrides the values in this table for the parameters it sets.
 | memlock | 0 |
 | sysdate_is_now | 1 |
 | thread_cache_size | 512 |
-| table_open_cache | 4000 |
-| table_open_cache_instances | 16 |
+| table_open_cache | 1024 |
 | lower_case_table_names | 0 |
 
 ## Storage

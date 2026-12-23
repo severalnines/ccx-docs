@@ -2,7 +2,7 @@
 
 Available from CCX 1.51.
 
-A parameter group is a named set of database parameter values for one database, version and configuration. You assign the group to one or more datastores, and CCX applies its values to every node of those datastores. When you change a value in the group, CCX applies the change to all datastores that use the group.
+A parameter group is a named set of database parameter values for one database, version and configuration. You assign the group to one or more datastores, and CCX applies its values to every node of those datastores. When you change a value in the group, CCX applies the change to all datastores that use the group. The group's values are also applied to nodes CCX adds later (scaling, lifecycle management, automatic repair).
 
 A datastore uses at most one parameter group at a time.
 
@@ -16,7 +16,7 @@ A datastore uses at most one parameter group at a time.
 1. In the project, go to the **DB Parameters** tab.
 2. Click **+ Create new group**.
 3. In the **Create new DB parameter group** dialog, enter a **Group name** and a **Description**.
-4. Select the **Vendor**, the **Version** and the **Configuration**, for example MySQL, 8.4 and Primary / Replicas. They must match the datastores that will use the group.
+4. Select the **Vendor**, the **Version** and the **Configuration**, for example MySQL, 8.4 and Primary / Replicas (shown as **Master / Replicas** in the console). They must match the datastores that will use the group.
 
     The dialog shows the parameters you can change, with their **Current Value** and the **Max**, **Min** and default values.
 

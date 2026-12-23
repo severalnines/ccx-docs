@@ -9,6 +9,7 @@ The MariaDB client has no `--ssl-mode` option. That option belongs to the MySQL 
 | `--ssl` | Connect over TLS. |
 | `--ssl-ca=<FILE>` | The CA certificate to check the server certificate against. |
 | `--ssl-verify-server-cert` | Check the server certificate. If the check fails, the client does not connect. |
+| `--disable-ssl-verify-server-cert` | Do not check the server certificate. Needed from MariaDB 11.4 to connect without a CA certificate. |
 | `--skip-ssl` | Do not use TLS. |
 
 :::note
@@ -27,10 +28,10 @@ You need the CA certificate of the datastore to check the server certificate.
 
 ## Connect with TLS
 
-Connect over TLS without checking the server certificate:
+Connect over TLS without checking the server certificate. From MariaDB 11.4, the client checks the certificate by default, so turn the check off explicitly:
 
 ```bash
-mariadb --ssl -u <USERNAME> -p -h <DATASTORE_HOST>
+mariadb --ssl --disable-ssl-verify-server-cert -u <USERNAME> -p -h <DATASTORE_HOST>
 ```
 
 Connect over TLS and check the server certificate against the CA certificate:

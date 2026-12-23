@@ -128,6 +128,7 @@ nav:
               - MySQL and MariaDB: user/Reference/Observability/Metrics/MySQL-and-MariaDB.md
               - PostgreSQL: user/Reference/Observability/Metrics/PostgreSQL.md
               - Valkey: user/Reference/Observability/Metrics/Valkey.md
+              - Microsoft SQL Server: user/Reference/Observability/Metrics/SQL-Server.md
               - "Redis (legacy)": user/Reference/Observability/Metrics/Redis.md
           - Products:
               - MariaDB:

@@ -1,14 +1,14 @@
 # Manage databases
 
-On the **Databases** tab of a MySQL, MariaDB or PostgreSQL datastore, you list, create and drop databases. Every datastore has the default database `ccxdb`.
+On the **Databases** tab of a MySQL, MariaDB, PostgreSQL or Microsoft SQL Server datastore, you list, create and drop databases. Every datastore has the default database `ccxdb`.
 
-On Microsoft SQL Server, create databases with SQL, for example with `sqlcmd` and `CREATE DATABASE`. See [Export data or copy it to another datastore](Export-Data.md#microsoft-sql-server). In the Always On configuration, only `ccxdb` is replicated to the secondary. See [Limitations](../Reference/Products/MSSQLServer/limitations.md).
+On Microsoft SQL Server, in the Always On configuration, only `ccxdb` is replicated to the secondary. See [Limitations](../Reference/Products/MSSQLServer/limitations.md).
 
 This page does not apply to Valkey.
 
 ## Prerequisites
 
-- A MySQL, MariaDB or PostgreSQL datastore in the **Available** state.
+- A MySQL, MariaDB, PostgreSQL or Microsoft SQL Server datastore in the **Available** state.
 - On PostgreSQL, the user that will own the database. See [Manage database users](Database-User-management.md).
 
 ## List databases
@@ -18,7 +18,7 @@ This page does not apply to Valkey.
 
 ![Databases tab with ccxdb and one more database](../images/listdatabasepostgres.png)
 
-The statistics are updated once per hour and are approximate.
+The statistics are approximate. The console updates them about every two hours (the older console: every hour).
 
 ## Create a database
 

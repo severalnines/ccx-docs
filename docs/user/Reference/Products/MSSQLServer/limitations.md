@@ -4,17 +4,17 @@ This page lists the limitations of Microsoft SQL Server datastores in CCX.
 
 ## License
 
-CCX deploys SQL Server with the Standard edition license. Features that need the Enterprise edition are not available. For the differences, see "Editions and supported features" for your SQL Server version in the Microsoft documentation. The SQL Server versions that CCX supports are listed in [Supported databases](../../Supported-Databases.md).
+CCX deploys SQL Server with a Standard edition license by default. With the Standard edition, features that need the Enterprise edition are not available. For the differences, see "Editions and supported features" for your SQL Server version in the Microsoft documentation. The SQL Server versions that CCX supports are listed in [Supported databases](../../Supported-Databases.md).
 
 ## Configurations
 
 - **Single server**: one node, no high availability. You cannot add nodes.
-- **Always On**: two nodes, one primary and one secondary, in asynchronous commit mode.
+- **Always On** (shown as **Always On (async commit mode)** in the console): two nodes, one primary and one secondary, in asynchronous commit mode.
 
 ## Always On limitations
 
 - Only asynchronous commit mode is supported. A failover can lose the most recent transactions that had not reached the secondary.
-- You cannot add or remove nodes. The Standard edition license does not allow more than two nodes in an availability group.
+- You cannot add or remove nodes. A Standard edition license does not allow more than two nodes in an availability group.
 - `ccxdb` is the only database in the availability group.
 
 ## User-created databases are not replicated

@@ -12,7 +12,7 @@ This works for MySQL, MariaDB and PostgreSQL datastores.
 ## Create a datastore from a backup
 
 1. Open the source datastore and go to the **Backups** tab, then **All Backups**.
-2. In the row of the backup, click **⋯**, then **Create datastore**.
+2. In the row of the backup, click **⋯**, then **Create Datastore**.
 
 CCX creates a datastore with the name of the source datastore, followed by `_Copy`. It appears on the **Datastores** tab with the status **Deploying...**. The time it takes depends on the size of the backup. When the status changes to **Available**, the new datastore is ready.
 

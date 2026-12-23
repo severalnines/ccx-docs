@@ -22,11 +22,11 @@ Do not import, replicate or restore the `mysql`, `sys`, `performance_schema` or 
 
 ## Multi-Primary
 
-A Multi-Primary datastore runs MariaDB Cluster, which uses Galera replication.
+A Multi-Primary datastore (shown as **Multi-Master** in the console) runs MariaDB Cluster, which uses Galera replication.
 
 - Every table must have a primary key.
 - Use the InnoDB storage engine. MyISAM tables are not suitable for Galera replication.
-- The datastore must have an odd number of nodes: 1, 3 or 5.
+- The datastore must have an odd number of nodes. By default, 1 or 3.
 
 See also the [MariaDB Galera Cluster known limitations](https://mariadb.com/docs/galera-cluster/reference/mariadb-galera-cluster-known-limitations).
 

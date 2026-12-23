@@ -2,7 +2,7 @@
 
 The **Settings** tab of a datastore has two subtabs:
 
-- **General**: the datastore name, the maintenance window, auto scaling of storage, notification recipients, and downloads of the database credentials and CA certificate.
+- **General**: the datastore name, the maintenance window, auto scaling of storage, notification recipients, and the download of the CA certificate.
 - **DB Parameters**: the parameter group of the datastore and the current values of its database parameters.
 
 ## Prerequisites
@@ -54,21 +54,18 @@ CCX sends email notifications for events on the datastore, for example when it u
 
 You can also set the recipients when you deploy the datastore, under **Advanced Settings**.
 
-## Download the credentials and the CA certificate
+## Download the CA certificate
 
 Available from CCX 1.49.
 
-The **Authentication** section has two downloads:
-
-- **Credentials**: the database credentials of the datastore.
-- **CA Certificate**: the certificate of the certificate authority that signed the server certificates of the datastore. Use it in your clients to verify the server, for example with `sslmode=verify-full` on PostgreSQL.
+The CA certificate is the certificate of the certificate authority that signed the server certificates of the datastore. Use it in your clients to verify the server, for example with `sslmode=verify-full` on PostgreSQL.
 
 1. Go to the **Settings** tab, then **General**.
-2. Under **Authentication**, click **Download** next to **Credentials** or **CA Certificate**.
+2. Under **Authentication**, click **Download** next to **CA Certificate**.
 
 ![Authentication section with the CA Certificate download](../images/download_ca.png)
 
-Store the credentials in a safe place. Anyone with the credentials and network access from a [trusted source](Firewall.md) can connect to the database.
+The CA certificate download is not available for Microsoft SQL Server.
 
 ## Change database parameters
 

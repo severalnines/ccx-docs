@@ -25,7 +25,7 @@ A superuser can change or delete data and settings that CCX needs to manage the 
 
 ## Extensions
 
-Only the extensions listed in [Extensions](extensions.md) are supported.
+Only the extensions listed in [Extensions](extensions.md) are supported: pgvector, PostGIS and pgAudit, and the trusted extensions that ship with PostgreSQL.
 
 ## Configuration parameters
 

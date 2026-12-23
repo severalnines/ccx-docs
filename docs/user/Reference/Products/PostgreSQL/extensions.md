@@ -8,6 +8,7 @@ CCX supports a set of PostgreSQL extensions. You create an extension in each dat
 |---|---|---|
 | pgvector | `vector` | 15 and later |
 | PostGIS | `postgis` | 15 and later |
+| pgAudit | `pgaudit` | 15 and later |
 
 Trusted extensions that ship with PostgreSQL, such as `pgcrypto`, can also be created by `ccxadmin`. Extensions that require a superuser cannot.
 

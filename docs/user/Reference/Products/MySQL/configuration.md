@@ -52,15 +52,15 @@ A parameter group overrides the values in this table for the parameters it sets.
 | max_connections | Depends on instance size |
 | tmp_table_size | 64M |
 | max_heap_table_size | 64M |
-| max_allowed_packet | 512M. You can raise it up to 1G with a parameter group. |
+| max_allowed_packet | 1G. A parameter group can set it from 512M to 1G. |
 | sort_buffer_size | 256K |
 | read_buffer_size | 256K |
 | read_rnd_buffer_size | 512K |
 | memlock | 0 |
 | sysdate_is_now | 1 |
 | thread_cache_size | 512 |
-| table_open_cache | 4000 |
-| table_open_cache_instances | 16 |
+| table_open_cache | 4000 on Primary / Replicas (console: **Master / Replicas**), 1024 on Multi-Primary (console: **Multi-Master**) |
+| table_open_cache_instances | 16 on Primary / Replicas |
 | lower_case_table_names | 0 |
 
 ## Storage

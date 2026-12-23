@@ -247,6 +247,7 @@ const sidebars: SidebarsConfig = {
                 { type: 'doc', id: 'user/Reference/Observability/Metrics/MySQL-and-MariaDB', label: "MySQL and MariaDB" },
                 { type: 'doc', id: 'user/Reference/Observability/Metrics/PostgreSQL', label: "PostgreSQL" },
                 { type: 'doc', id: 'user/Reference/Observability/Metrics/Valkey', label: "Valkey" },
+                { type: 'doc', id: 'user/Reference/Observability/Metrics/SQL-Server', label: "Microsoft SQL Server" },
                 { type: 'doc', id: 'user/Reference/Observability/Metrics/Redis', label: "Redis (legacy)" },
               ],
             },

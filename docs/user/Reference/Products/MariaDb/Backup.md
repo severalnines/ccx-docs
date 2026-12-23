@@ -10,7 +10,7 @@ You can pause a schedule or change when it runs. Pausing or changing a schedule 
 
 ## Backup host
 
-CCX takes backups from the primary. In a Multi-Primary datastore, CCX uses the node with the highest `wsrep_local_index`.
+CCX takes backups from the primary. In a Multi-Primary datastore (shown as **Multi-Master** in the console), CCX uses the node with the highest `wsrep_local_index`.
 
 ## Backup storage
 

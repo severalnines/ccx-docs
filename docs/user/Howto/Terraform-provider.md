@@ -1,6 +1,6 @@
 # Manage datastores with Terraform
 
-The CCX Terraform provider manages datastores and parameter groups as code. With it, you can deploy datastores, scale them and change their firewall rules from Terraform configuration files, the same way you manage your other infrastructure.
+The CCX Terraform provider manages datastores, parameter groups and VPCs as code. With it, you can deploy datastores, scale them and change their firewall rules from Terraform configuration files, the same way you manage your other infrastructure.
 
 The provider is published in the [Terraform Registry](https://registry.terraform.io/providers/severalnines/ccx/latest). Its source code and more examples are on [GitHub](https://github.com/severalnines/terraform-provider-ccx).
 
@@ -8,7 +8,8 @@ The provider is published in the [Terraform Registry](https://registry.terraform
 
 - A current Terraform release.
 - A CCX account.
-- The names of the cloud provider, region, instance size and volume type that your CCX offers. You see them in the **Create datastore** wizard.
+- The URL of your CCX installation, for example `https://ccx.example.com`.
+- The codes of the cloud provider, region, instance size and volume type that your CCX offers, for example `aws`, `eu-north-1` and `m5.large`. The **Create datastore** wizard shows display names, not these codes. Ask your CCX provider for the codes, or read them from the [CCX API](../Technical/API.md).
 
 ## Create OAuth2 credentials
 
@@ -57,12 +58,19 @@ The new credentials appear in the **OAuth2 credentials** table, with their statu
     }
 
     provider "ccx" {
+      base_url      = "<CCX_URL>"
       client_id     = var.ccx_client_id
       client_secret = var.ccx_client_secret
     }
     ```
 
-    Replace `<PROVIDER_VERSION>` with the latest version from the [Terraform Registry](https://registry.terraform.io/providers/severalnines/ccx/latest).
+    Replace `<PROVIDER_VERSION>` with the latest version from the [Terraform Registry](https://registry.terraform.io/providers/severalnines/ccx/latest). Replace `<CCX_URL>` with the URL of your CCX installation, for example `https://ccx.example.com`.
+
+    :::warning
+
+    Always set `base_url`, or the `CCX_BASE_URL` environment variable. Without it, the provider connects to `https://app.mydbservice.net`, and authentication against your own CCX installation fails.
+
+    :::
 
 2. Pass the credentials as environment variables, so that they are not stored in the file:
 
@@ -79,7 +87,7 @@ The new credentials appear in the **OAuth2 credentials** table, with their statu
 
 ## Create a datastore with a parameter group
 
-This example creates a parameter group for MySQL 8.4 with the Primary / Replicas configuration, and a MySQL datastore with three nodes that uses it.
+This example creates a parameter group for MySQL 8.4 with the Primary / Replicas configuration (shown as **Master / Replicas** in the console), and a MySQL datastore with three nodes that uses it.
 
 1. Add the resources to `terraform.tf`:
 
@@ -101,6 +109,7 @@ This example creates a parameter group for MySQL 8.4 with the Primary / Replicas
       size            = 3
       type            = "replication"
       db_vendor       = "mysql"
+      db_version      = "8.4"
       tags            = ["new", "test"]
       cloud_provider  = "<CLOUD_PROVIDER>"
       cloud_region    = "<CLOUD_REGION>"
@@ -111,7 +120,7 @@ This example creates a parameter group for MySQL 8.4 with the Primary / Replicas
     }
     ```
 
-    Replace `<CLOUD_PROVIDER>`, `<CLOUD_REGION>`, `<INSTANCE_SIZE>` and `<VOLUME_TYPE>` with values that your CCX offers. The vendor, version and type of the parameter group must match the datastore. See [Parameter groups](Parameter-group.md).
+    Replace `<CLOUD_PROVIDER>`, `<CLOUD_REGION>`, `<INSTANCE_SIZE>` and `<VOLUME_TYPE>` with values that your CCX offers. The `db_vendor`, `db_version` and `type` of the datastore must match the `database_vendor`, `database_version` and `database_type` of the parameter group. Otherwise `terraform apply` fails. See [Parameter groups](Parameter-group.md).
 
 2. Review the plan:
 
@@ -131,7 +140,9 @@ The datastore appears in the CCX UI. When the deployment is complete, its status
 
 You can change these settings of an existing datastore in Terraform:
 
+- The name and the tags
 - The number of nodes (add and remove nodes)
+- The instance size
 - The volume type and the volume size
 - The notification recipients
 - The maintenance window
@@ -141,7 +152,9 @@ Change the value in the resource, then run `terraform plan` and `terraform apply
 
 ## Change the parameters of a datastore
 
-The provider cannot change a parameter group after it is created. To change parameters, create a new parameter group and point the datastore to it.
+To change a parameter, change its value in `parameters` of the `ccx_parameter_group` resource, then run `terraform plan` and `terraform apply`. The provider updates the group in place, and CCX applies the new values to every datastore that uses the group.
+
+You cannot change `database_vendor`, `database_version` or `database_type` of an existing group. To change only one datastore, or to move a datastore to a group for another version, create a new parameter group and point the datastore to it:
 
 1. Add a new parameter group with the new values:
 
@@ -169,10 +182,13 @@ The provider cannot change a parameter group after it is created. To change para
 
 A datastore uses only one parameter group at a time. Test parameter changes on a test datastore before you apply them to production.
 
+## Manage VPCs
+
+The provider also has a `ccx_vpc` resource, which creates a VPC for datastores with the **Private** network type. Pass its `id` to `network_vpc_uuid` of a `ccx_datastore`. See the provider documentation in the [Terraform Registry](https://registry.terraform.io/providers/severalnines/ccx/latest/docs/resources/vpc).
+
 ## Limitations
 
-- You cannot change a parameter group after it is created. Create a new one and reference it instead.
-- You cannot change the instance size of a datastore.
+- You cannot change `database_vendor`, `database_version` or `database_type` of a parameter group. Create a new group and reference it instead.
 - You cannot change the availability zone of a datastore.
 
 ## Related

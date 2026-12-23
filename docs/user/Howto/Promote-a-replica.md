@@ -5,7 +5,7 @@ Promoting a replica makes it the new primary of the datastore. The old primary b
 ## Prerequisites
 
 - A datastore in the **Available** state, with at least one replica. This applies to these configurations:
-    - **Primary / Replicas** (MySQL and MariaDB)
+    - **Primary / Replicas** (MySQL and MariaDB, shown as **Master / Replicas** in the console)
     - **Streaming Replication** (PostgreSQL)
     - **Sentinel** (Valkey)
 - Your application can handle a short pause in writes.

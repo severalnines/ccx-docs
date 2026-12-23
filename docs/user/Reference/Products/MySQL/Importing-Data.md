@@ -19,6 +19,7 @@ For a source in Amazon RDS or Google Cloud SQL, see [Importing data from Amazon 
 
 - A MySQL datastore in CCX in the **Available** state.
 - Binary logging is turned on on the source, and `server_id` is not `0`.
+- The source has `gtid_mode=ON` and `enforce_gtid_consistency=ON`. CCX runs with `gtid_mode=ON`, so replication from a source without GTIDs stops at the first anonymous transaction. If you cannot turn GTIDs on at the source, add `ASSIGN_GTIDS_TO_ANONYMOUS_TRANSACTIONS=LOCAL` to `CHANGE REPLICATION SOURCE TO`.
 - The source accepts connections from the CCX primary on its MySQL port. Allow the IP address of the CCX primary in the firewall of the source.
 - The source and the host where you run the `mysql` client are trusted sources in the CCX datastore firewall. See [Firewall](../../../Howto/Firewall.md).
 - `mysqldump` 8.0.26 or later on the host where you create the dump. Older versions use `--master-data` instead of `--source-data`.

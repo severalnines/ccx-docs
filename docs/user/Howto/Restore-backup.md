@@ -20,7 +20,7 @@ The default schedules depend on the database:
 |---|---|
 | PostgreSQL | A full backup with `pg_basebackup` once a day. |
 | MySQL | A full backup with `xtrabackup` once a day, an incremental backup with `xtrabackup` every hour, and the binary logs every minute. |
-| MariaDB | Full and incremental backups with `mariabackup`. |
+| MariaDB | A full backup with `mariabackup` once a day, an incremental backup every hour, and the binary logs every minute. |
 | Valkey | RDB and AOF files. See [Valkey backup](../Reference/Products/Valkey/backup.md). |
 | Microsoft SQL Server | Full, differential and log backups. See [SQL Server backup and restore](../Reference/Products/MSSQLServer/backup-restore.md). |
 
@@ -32,7 +32,7 @@ The **Recurrence** column shows the schedule as a cron expression in UTC. For ex
 
 1. Open the datastore and go to the **Backups** tab.
 2. Click **Backup settings**.
-3. Enter the **Retention period (days)**.
+3. Enter the **Retention period**, in days.
 
 CCX deletes backups that are older than the retention period.
 

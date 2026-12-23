@@ -11,13 +11,13 @@ On this page:
 
 :::warning
 
-Amazon RDS does not allow `FLUSH TABLES WITH READ LOCK`. `mysqldump` therefore cannot lock the RDS source on its own, and fails with an error like this:
+Amazon RDS does not allow `FLUSH TABLES WITH READ LOCK`. `mysqldump --source-data` needs this lock to record the binary log position, so it fails on RDS with an error like this:
 
 ```text
 mysqldump: Couldn't execute 'FLUSH TABLES WITH READ LOCK': Access denied for user 'admin'@'%' (using password: YES) (1045)
 ```
 
-You must stop writes to the RDS source yourself from the moment you read the binary log position until the dump is complete. Plan for this downtime.
+A plain `mysqldump --single-transaction` works, but it does not record the binary log position. This procedure therefore reads the position by hand, and you must stop writes to the RDS source yourself from the moment you read the position until the dump is complete. Plan for this downtime.
 
 An RDS read replica cannot be used as the source, because it does not support the GTID settings this procedure needs.
 
@@ -37,6 +37,8 @@ Practice the procedure a few times before you do the real migration.
 - The primary host of the datastore and the `ccxadmin` password, from the **Nodes** tab.
 - The endpoint of the RDS source, from the Amazon RDS console.
 - Automated backups are turned on for the RDS source, so that it writes binary logs.
+- The RDS source has `gtid_mode=ON` and `enforce_gtid_consistency=ON`. CCX runs with `gtid_mode=ON`, so replication from a source without GTIDs stops at the first anonymous transaction. If you cannot turn GTIDs on on the RDS source, add `ASSIGN_GTIDS_TO_ANONYMOUS_TRANSACTIONS=LOCAL` to `CHANGE REPLICATION SOURCE TO`.
+  RDS sets `gtid_mode` to `OFF` by default. Change it in the DB parameter group of the RDS source.
 - The security group of the RDS source allows the IP address of the CCX primary on port 3306. To find the IP address, run:
 
     ```bash

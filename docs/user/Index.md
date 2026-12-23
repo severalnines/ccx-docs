@@ -24,10 +24,10 @@ Each database offers one or more configurations. You choose the configuration wh
 
 | Database | Configurations |
 |---|---|
-| MariaDB, MySQL | Primary / Replicas (asynchronous replication), Multi-Primary (Galera) |
+| MariaDB, MySQL | Primary / Replicas (shown as Master / Replicas in the console), Multi-Primary (Galera, shown as Multi-Master in the console) |
 | PostgreSQL | Streaming Replication |
 | Valkey | Sentinel |
-| Microsoft SQL Server | Always On (one primary and one secondary), Single server |
+| Microsoft SQL Server | Always On (one primary and one secondary, shown as Always On (async commit mode) in the console), Single server |
 
 A configuration with replicas keeps a copy of the data on more than one node. If the primary fails, CCX promotes a replica to be the new primary (failover). A single-node datastore has no failover.
 
@@ -41,7 +41,7 @@ To start from the data of another datastore, see [Create a datastore from a back
 
 Each datastore starts with the admin user `ccxadmin`. On the **Users** tab you create more database users and see how to connect with them. See [Manage database users](Howto/Database-User-management.md).
 
-On MariaDB, MySQL and PostgreSQL, you create and drop databases on the **Databases** tab. See [Manage databases](Howto/Database-Db-management.md).
+On MariaDB, MySQL, PostgreSQL and Microsoft SQL Server, you create and drop databases on the **Databases** tab. See [Manage databases](Howto/Database-Db-management.md).
 
 ## Network access
 
@@ -85,14 +85,14 @@ The operational features differ per database and configuration:
 |---|:---:|:---:|:---:|:---:|:---:|:---:|
 | Scale nodes | Yes | Yes | Yes | Yes | No | No |
 | Scale storage | Yes | Yes | Yes | No | Yes | Yes |
-| Upgrade | Yes | Yes | Yes | Yes | Yes | Yes |
+| Upgrade | Yes | Yes | Yes | Yes | No | Yes |
 | Promote replica | Yes | Yes | Yes | Yes | No | Yes |
 | Parameter groups | Yes | Yes | Yes | Yes | No | No |
 | Backup to object storage | Yes | Yes | Yes | Yes | Yes | Yes |
 | Restore | Yes | Yes | Yes | Yes | Yes | Yes |
 | Point-in-time recovery | Yes | Yes | Yes | No | Yes&Dagger; | Yes&Dagger; |
 | User management&dagger; | Yes | Yes | Yes | Yes | Yes | Yes |
-| Create databases | Yes | Yes | Yes | No | No | No |
+| Create databases | Yes | Yes | Yes | No | Yes | Yes |
 | Query monitoring | Yes | Yes | Yes | No | Yes | Yes |
 | Database growth | Yes | Yes | Yes | No | Yes | Yes |
 

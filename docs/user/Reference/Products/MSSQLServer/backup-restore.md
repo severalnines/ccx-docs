@@ -1,6 +1,6 @@
 # Backup and restore
 
-CCX backs up Microsoft SQL Server with SQL Server's own native backup. From CCX 1.58, backups are streamed directly to S3 storage. For older backups, see [Backups taken before CCX 1.58](#backups-taken-before-ccx-158).
+CCX backs up Microsoft SQL Server with SQL Server's own native backup. From CCX 1.58, on SQL Server 2022 and later, backups are streamed directly to S3. For older backups, see [Backups taken before CCX 1.58](#backups-taken-before-ccx-158).
 
 ## Backup
 

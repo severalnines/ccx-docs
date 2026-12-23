@@ -15,14 +15,16 @@ CCX uses a roll-forward upgrade. It replaces nodes instead of updating them in p
 1. CCX selects the oldest replica, or the primary if there is no replica.
 2. CCX adds a new node with the same specification, and the new node joins the datastore.
 3. CCX removes the old node.
-4. CCX repeats steps 1 to 3 until every replica is updated. In a Multi-Primary configuration, it repeats them for every primary.
-5. In a Primary / Replicas or Streaming Replication configuration, CCX updates the primary last. It adds a new node, promotes it to primary, and removes the old primary.
+4. CCX repeats steps 1 to 3 until every replica is updated. In a Multi-Primary configuration (shown as **Multi-Master** in the console), it repeats them for every primary.
+5. In a Primary / Replicas (shown as **Master / Replicas** in the console), Streaming Replication or Sentinel configuration, CCX updates the primary last. It adds a new node, promotes it to primary, and removes the old primary.
 
 :::note
 
 In a configuration with a primary and replicas, an update moves the primary role to a new node. Open connections to the old primary are closed, so applications must reconnect.
 
 :::
+
+A Microsoft SQL Server datastore in the Single server configuration cannot be upgraded this way, because it has only one node.
 
 CCX sends an email to the notification recipients when it upgrades the datastore. See [Notifications](../Reference/Notifications.md).
 

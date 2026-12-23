@@ -130,4 +130,4 @@ The import never changes a server login that already exists on the target. A dat
 ALTER LOGIN appuser WITH PASSWORD = '<NEW_PASSWORD>';
 ```
 
-An Always On datastore replicates only `ccxdb` to the secondary node. See [Limitations](../Reference/Products/MSSQLServer/limitations.md).
+An Always On datastore (shown as **Always On (async commit mode)** in the console) replicates only `ccxdb` to the secondary node. See [Limitations](../Reference/Products/MSSQLServer/limitations.md).

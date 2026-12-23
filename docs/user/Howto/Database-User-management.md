@@ -31,7 +31,7 @@ The privileges of an admin user depend on the database. For database-specific de
         - **Create own database**: creates a database for the user.
     - **MySQL** and **MariaDB**:
         - **Database name**: the database the user gets privileges on.
-        - **Authentication plugin**: the default is `caching_sha2_password`.
+        - On MySQL only: **Authentication plugin** (default `caching_sha2_password`, or `mysql_native_password`).
 5. Click **Create**.
 
 ![Create Admin user dialog for MySQL](../images/createusermysql.png)
@@ -58,14 +58,14 @@ The **Connection assistant** generates connection strings for common drivers and
 4. Under **Connection string examples**, select the **Technology**.
 5. Copy the connection string and replace the password placeholder with the password of the user.
 
-For example, a JDBC connection string for PostgreSQL that verifies the server certificate looks like this:
+The generated strings do not verify the server certificate. To verify it, change the URL as follows. This example is a JDBC connection string for PostgreSQL:
 
 ```java
 String url = "jdbc:postgresql://<HOST>:<PORT>/<DATABASE>?sslmode=verify-full&sslrootcert=<PATH_TO_CA_CERTIFICATE>";
 Connection conn = DriverManager.getConnection(url, "<USERNAME>", "<PASSWORD>");
 ```
 
-`<PATH_TO_CA_CERTIFICATE>` is the CA certificate you download from the **Settings** tab. See [Download the credentials and the CA certificate](Datastore-settings.md#download-the-credentials-and-the-ca-certificate).
+`<PATH_TO_CA_CERTIFICATE>` is the CA certificate you download from the **Settings** tab. See [Download the CA certificate](Datastore-settings.md#download-the-ca-certificate).
 
 ## Related
 

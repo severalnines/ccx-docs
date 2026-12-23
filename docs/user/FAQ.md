@@ -4,7 +4,7 @@
 
 ### Does CCX provide high availability?
 
-Yes. Choose a configuration with more than one node when you [deploy the datastore](Howto/Deploy-a-Datastore.md): Primary / Replicas or Multi-Primary for MariaDB and MySQL, Streaming Replication for PostgreSQL, Sentinel for Valkey, or Always On for Microsoft SQL Server. If the primary fails, CCX promotes a replica to be the new primary. A datastore with one node has no failover.
+Yes. Choose a configuration with more than one node when you [deploy the datastore](Howto/Deploy-a-Datastore.md): Primary / Replicas (shown as Master / Replicas in the console) or Multi-Primary (shown as Multi-Master) for MariaDB and MySQL, Streaming Replication for PostgreSQL, Sentinel for Valkey, or Always On (shown as Always On (async commit mode)) for Microsoft SQL Server. If the primary fails, CCX promotes a replica to be the new primary. A datastore with one node has no failover.
 
 ### Does CCX support multiple availability zones?
 
@@ -26,7 +26,7 @@ A datastore accepts connections only from trusted sources. Add the IP address or
 
 ### Can I send writes to the primary and reads to the replicas?
 
-Yes. The primary accepts reads and writes. The replicas are read-only. The **Nodes** tab shows a primary endpoint and a replica endpoint. Send writes to the primary endpoint and reads to the replica endpoint.
+Yes. The primary accepts reads and writes. The replicas are read-only. The **Overview** tab shows a primary endpoint and a replica endpoint. Send writes to the primary endpoint and reads to the replica endpoint.
 
 ### Does CCX provide a load balancer for read replicas?
 

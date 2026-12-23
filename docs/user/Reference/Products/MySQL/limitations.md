@@ -4,7 +4,7 @@ This page lists the limitations of MySQL datastores in CCX.
 
 ## Privileges
 
-The `ccxadmin` user and the admin users you create in the CCX UI are not superusers. They have no `SUPER` privilege, and they cannot change the `mysql` and `sys` system databases. See [User management](User-Management.md) for the full list of privileges.
+The `ccxadmin` user is not a superuser. It has no `SUPER` privilege, and it cannot change the `mysql` and `sys` system databases. Admin users that you create on the **Users** tab have privileges only on the database you select for them. See [User management](User-Management.md) for the full list of privileges.
 
 Because of this, loading a dump that contains `DEFINER` clauses for other users fails with `ERROR 1227`. Remove the `DEFINER` clauses before you load the dump. See [Export data or copy it to another datastore](../../../Howto/Export-Data.md).
 
@@ -14,11 +14,11 @@ Do not import, replicate or restore the `mysql`, `sys`, `performance_schema` or 
 
 ## Multi-Primary
 
-A Multi-Primary datastore runs Percona XtraDB Cluster, which uses Galera replication.
+A Multi-Primary datastore (shown as **Multi-Master** in the console) runs Percona XtraDB Cluster, which uses Galera replication.
 
 - Every table must have a primary key.
 - Use the InnoDB storage engine. Galera replicates only InnoDB tables, so MyISAM tables are not suitable.
-- The datastore must have an odd number of nodes: 1, 3 or 5.
+- The datastore must have an odd number of nodes. By default, 1 or 3.
 
 See also the [Percona XtraDB Cluster limitations](https://docs.percona.com/percona-xtradb-cluster/8.4/limitation.html).
 

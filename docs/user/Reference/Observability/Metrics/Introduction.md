@@ -23,4 +23,5 @@ Every node runs Prometheus exporters: `node_exporter` for system metrics, and an
 - [MySQL and MariaDB](MySQL-and-MariaDB.md)
 - [PostgreSQL](PostgreSQL.md)
 - [Valkey](Valkey.md)
+- [Microsoft SQL Server](SQL-Server.md)
 - [Redis (legacy)](Redis.md)

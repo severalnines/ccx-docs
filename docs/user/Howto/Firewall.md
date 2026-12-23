@@ -19,7 +19,9 @@ The source appears in the table on the **Firewall** tab, and clients from that s
 
 :::note
 
-CCX rejects private and reserved address ranges with the message "Cannot use reserved IP ranges". This includes private networks such as `10.0.0.0/8` and `192.168.0.0/16`, and the documentation ranges, such as `203.0.113.0/24`, used in the examples in these pages. Enter the public address that your clients connect from. To reach a datastore from a private network, deploy it with the **Private** network type in a VPC instead. See [Deploy a datastore](Deploy-a-Datastore.md).
+Enter the public address that your clients connect from. Private addresses such as `10.0.0.0/8` or `192.168.0.0/16` do not work for a datastore with the **Public** network type. To reach a datastore from a private network, deploy it with the **Private** network type in a VPC. See [Deploy a datastore](Deploy-a-Datastore.md).
+
+Some special-purpose ranges, such as loopback (`127.0.0.0/8`), link-local (`169.254.0.0/16`), multicast and the documentation ranges used in the examples in these pages (for example `203.0.113.0/24`), are rejected with the message "Cannot use reserved IP ranges".
 
 :::
 

@@ -19,16 +19,14 @@ CCX can only send email if your CCX provider has configured an outgoing mail ser
 
 | Notification | Sent when | What to do |
 | --- | --- | --- |
-| Disk space alert | Disk usage on a node goes above 85%. | Free up space, or increase the storage size. See [Scale a datastore](../Howto/Scale-a-Datastore.md). |
-| Storage auto-scaling | Disk usage goes above the auto-scaling threshold and CCX is about to increase the storage size. Internally this event is named `HostAutoScaleDiskSpaceReached`. | Nothing. A second notification follows when the resize is done. |
+| Disk space alert | Less than 10% of the disk on a node is free (more than 90% used) for 5 minutes. The datastore can become read-only. | Free up space, or increase the storage size. See [Scale a datastore](../Howto/Scale-a-Datastore.md). |
 | Storage resized | CCX has increased the storage size, for example from 80 GB to 96 GB. | Nothing. |
 | Datastore upgrade | CCX is upgrading the datastore, for example in its maintenance window. | Nothing. |
-| Job notification | An important job starts on the datastore, such as a backup. | Nothing, unless you did not expect the job. |
 
-Automatic storage scaling is turned on by default. It increases the storage by 20% when the used space exceeds 75%. You can turn it off on the **Settings** tab. See [Datastore settings](../Howto/Datastore-settings.md).
+Automatic storage scaling is turned on by default, except for Valkey and for datastores on ephemeral storage. It increases the storage by 20% when the used space exceeds 75%. You can turn it off on the **Settings** tab. See [Datastore settings](../Howto/Datastore-settings.md).
 
 :::warning
 
-A datastore becomes read-only when 90% or more of its disk space is used. Act on a disk space alert before usage reaches that level.
+A datastore becomes read-only when 90% or more of its disk space is used. Act on a disk space alert at once.
 
 :::

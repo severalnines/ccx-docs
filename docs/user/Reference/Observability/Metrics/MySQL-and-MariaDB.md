@@ -10,12 +10,12 @@ The values come from the server status variables. The [MySQL server status varia
 | Handler transaction stats | Transaction requests to the storage engine, such as commits and rollbacks. |
 | Database connections | Connected clients (`Threads_connected`), the connection limit (`max_connections`), the highest number of connections used at the same time (`Max_used_connections`), and connection attempts (`Connections`). |
 | Queries | Statements run by the server per second. |
-| Scan operations | How queries read tables: full table scans, full joins and range scans (`Select_*` variables). Many full scans can mean that an index is missing. |
+| Scan operations | Full table scans by `SELECT`, `UPDATE` and `DELETE` statements (series `select_scan`, `update_scan` and `delete_scan`). Many full scans can mean that an index is missing. |
 | Table locking | Table locks granted at once (`Table_locks_immediate`) and table locks that had to wait (`Table_locks_waited`). |
 | Temporary tables | Internal temporary tables created, in memory and on disk. Many tables on disk can slow queries down. |
 | Sorting | Sort operations (`Sort_*` variables), including merge passes that need extra disk work. |
 | Aborted connections | Connections closed because the client did not close them properly (`Aborted_clients`), failed connection attempts (`Aborted_connects`) and failed logins (`Access_denied_errors`). |
-| Memory utilization | Memory used by the database server. |
+| Memory utilization | The configured sizes of the main memory buffers: the InnoDB buffer pool, the InnoDB log buffer, the InnoDB adaptive hash index, the key buffer and the query cache. It does not show the memory the server actually uses. |
 
 ## Handler stats
 
@@ -25,8 +25,8 @@ The values come from the server status variables. The [MySQL server status varia
 | Read key | Read a row based on a key. A high value means that queries use indexes. |
 | Read last | Read the last key in an index. |
 | Read next | Read the next row in key order, as in a range scan. |
-| Read prev | Read the previous row in key order, as in `ORDER BY ... DESC`. |
 | Read rnd | Read a row based on a fixed position, often after a sort. |
 | Read rnd next | Read the next row in the data file. A high value means many full table scans. |
+| Delete | Delete a row. |
 | Update | Update a row. |
 | Write | Insert a row into a table. |
