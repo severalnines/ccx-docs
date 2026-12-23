@@ -1,138 +1,151 @@
-# Importing Data from Google Cloud SQL
+# Importing data from Google Cloud SQL
 
-This procedure describes how to import data from Google Cloud SQL to a MySQL datastore located in CCX.
+This procedure imports data from Google Cloud SQL for MySQL into a MySQL datastore in CCX. It loads a dump of the Cloud SQL database into the datastore, then keeps the datastore up to date with replication until you move your applications.
 
-- The MySQL Datastore on CCX is referred to as the 'CCX Primary'
-- The GCP Source of the data is referred to as the 'GCP Primary'
+On this page:
 
-Schematically, this is what we will set up:
+- The **Cloud SQL source** is the Cloud SQL primary instance you import from.
+- The **CCX primary** is the primary node of the CCX datastore you import into.
 
-![sd](../../../images/gcp-to-ccx-replication.png)
+![Replication from the primary instance in Google Cloud SQL to the primary of a CCX datastore](../../../images/gcp-to-ccx-replication.png)
 
 :::note
 
-If you don't want to set up replication, you can choose to only apply the following sections:
+To copy the data without replication, follow only [Create a dump of the Cloud SQL source](#create-a-dump-of-the-cloud-sql-source) and [Load the dump on the CCX primary](#load-the-dump-on-the-ccx-primary), and leave out `--source-data`. [Export data or copy it to another datastore](../../../Howto/Export-Data.md) describes the dump options.
 
-- Create a database dump file of the GCP Primary
-- Apply the dump file on the CCX replica
 :::
 
-Also, practice this a few times before you actually do the migration.
+Practice the procedure a few times before you do the real migration.
 
-## Preparations
+## Prerequisites
 
-- Create a datastore on CCX. Note that you can also replicate from MySQL 8.0 to MySQL 8.4.
-- Get the endpoint of the CCX Primary (under the Nodes section). ![sd](../../../images/ccx-primary.png) The endpoint in our case is `db-9bq15.471ed518-8524-4f37-a3b2-136c68ed3aa6.user-ccx.mydbservice.net`.
-- The GCP Primary must have a Public IP.
-- Get the endpoint of the GCP Primary. In this example, the endpoint is `34.51.xxx.xxx`
-- Update the Security group on GCP to allow the IP address of the CCX Primary to connect. To get the IP address of the CCX Primary, run:
+- A MySQL datastore in CCX in the **Available** state. The datastore can run a newer MySQL version than the Cloud SQL source, for example MySQL 8.4 for a source on MySQL 8.0.
+- The primary host of the datastore and the `ccxadmin` password, from the **Nodes** tab.
+- The Cloud SQL source has a public IP address.
+- Point-in-time recovery is turned on for the Cloud SQL source, so that it writes binary logs.
+- The **Authorized networks** of the Cloud SQL source include the IP address of the CCX primary. To find the IP address, run:
+
+    ```bash
+    dig +short <PRIMARY_HOST>
     ```
-    dig db-9bq15.471ed518-8524-4f37-a3b2-136c68ed3aa6.user-ccx.mydbservice.net
-    ```
-- Ensure you can connect a MySQL client to both the CCX Primary and the GCP Primary.
 
-## Create a Replication User on the GCP Primary Instance
+- The host where you run `mysqldump` and `mysql` can connect to both the Cloud SQL source and the CCX primary. Add it as a trusted source in the CCX datastore firewall. See [Firewall](../../../Howto/Firewall.md).
+- `mysqldump` 8.0.26 or later. Older versions use `--master-data` instead of `--source-data`.
 
-Create a replication user with sufficient privileges on the GCP Primary.
-In the steps below, we will use `repl` and `replpassword` as the credentials when setting up the replica on CCX.
+## Create a replication user on the Cloud SQL source
+
+Run on the Cloud SQL source:
 
 ```sql
-CREATE USER 'repl'@'%' IDENTIFIED BY 'replpassword';
-GRANT REPLICATION SLAVE ON *.* TO  'repluser'@'%'; #mysql 8.0
-GRANT REPLICATION REPLICATION_SLAVE_ADMIN ON *.* TO  'repluser'@'%';
+CREATE USER 'repluser'@'%' IDENTIFIED BY '<REPL_PASSWORD>';
+GRANT REPLICATION SLAVE, REPLICATION CLIENT ON *.* TO 'repluser'@'%';
 ```
 
-### Create the mysqldump
+## Point the CCX primary to the Cloud SQL source
 
-Be sure to specify the database you wish to replicate. You must omit any system databases. In this example, we will dump the databases `prod` and `crm`.
+Run on the CCX primary:
 
-```bash
-mysqldump -uroot -p -h34.51.xxx.xxx --databases prod crm --triggers --routines --events --set-gtid_purged=OFF --source-data --single-transaction > dump.sql
+```sql
+CHANGE REPLICATION SOURCE TO
+  SOURCE_HOST='<CLOUD_SQL_IP>',
+  SOURCE_PORT=3306,
+  SOURCE_USER='repluser',
+  SOURCE_PASSWORD='<REPL_PASSWORD>',
+  SOURCE_SSL=1;
 ```
 
-Wait for it to complete.
+`<CLOUD_SQL_IP>` is the public IP address of the Cloud SQL source. The binary log file and position are not set here. The dump sets them in a later step.
 
-## Load the Dump on the Replica
+## Create a replication filter on the CCX primary
 
-### Create a Replication Filter on the Replica
-
-The replica filter prevents corruption of the datastore, and we are not interested in changes logged by GCP to mysql.rds* tables anyway. Also add other databases that you do not wish to replicate to the filter.
-
-:::note
-
-If the CCX datastore's system tables are corrupted using replication, then the datastore must be recreated.
-
-:::
+The filter stops replication from changing the system databases of the datastore. Add any other database you do not want to replicate to the list. Run on the CCX primary:
 
 ```sql
 CHANGE REPLICATION FILTER REPLICATE_IGNORE_DB=(mysql, sys, performance_schema);
 ```
 
-Important! If your database dump contains stored procedures, triggers, or events, then you must replace DEFINER:
+:::danger
+
+If replication changes the system databases of the datastore, the datastore can stop working and you must create it again.
+
+:::
+
+## Create a dump of the Cloud SQL source
+
+The dump must contain only your application databases. Never include `mysql`, `sys`, `performance_schema` or `information_schema`. In this example, the dump contains the databases `prod` and `crm`:
 
 ```bash
-sed 's/\sDEFINER=`[^`]*`@`[^`]*`//g' -i dump.sql
+mysqldump -h <CLOUD_SQL_IP> -u root -p --databases prod crm --triggers --routines --events \
+  --set-gtid-purged=OFF --source-data --single-transaction > dump.sql
 ```
 
-### Apply the Dump File on the CCX Primary:
+`root` is the default admin user of Cloud SQL. Use another user if it has the privileges to dump the databases.
 
-```bash
-cat dump.sql | mysql -uccxadmin -p -hCCX_PRIMARY
-```
+`--source-data` adds a `CHANGE REPLICATION SOURCE TO` statement with the binary log file and position of the dump. When you load the dump, this statement sets the start position for replication.
 
-## Connect the CCX Primary to the GCP Primary
+Wait until the dump is complete.
 
-Issue the following commands on the CCX Primary:
+## Load the dump on the CCX primary
 
-```
-CHANGE REPLICATION SOURCE TO SOURCE_HOST='34.51.xxx.xxx', SOURCE_PORT=3306, SOURCE_USER='repl', SOURCE_PASSWORD='replpassword', SOURCE_SSL=1;
-```
+1. Remove the `DEFINER` clauses from the dump. Otherwise loading stored procedures, triggers, events and views fails with `ERROR 1227`:
 
-### Start the Replica
+    ```bash
+    sed -E '/^(CREATE|\/\*![0-9]+ CREATE\*\/|\/\*![0-9]+ DEFINER=)/ s/ DEFINER=`[^`]*`@`[^`]*`//' dump.sql > dump-nodefiner.sql
+    ```
 
-On the CCX Primary, run:
+2. Load the dump:
 
-```
-START REPLICA;
-```
+    ```bash
+    mysql -h <PRIMARY_HOST> -u ccxadmin -p < dump-nodefiner.sql
+    ```
 
-followed by:
+## Start replication
 
-```
-SHOW REPLICA STATUS\G
-```
+1. Run on the CCX primary:
 
-And verify that:
+    ```sql
+    START REPLICA;
+    ```
 
-```
-             Replica_IO_State: Waiting for source to send event
-	     ..
-  	     Replica_IO_Running: Yes
-             Replica_SQL_Running: Yes
-```
+2. Check the replication status:
 
-### When the Migration is Ready
+    ```sql
+    SHOW REPLICA STATUS\G
+    ```
 
-At some point, you will need to point your applications to the new datastore. Ensure:
+3. Check that both threads run:
 
-- There are no application writes to the GCP Primary
-- The CCX Primary has applied all data (use `SHOW REPLICA STATUS \G`, check the `Seconds_Behind_Master`)
-- Connect the applications to the new datastore
+    ```text
+                 Replica_IO_State: Waiting for source to send event
+                              ...
+               Replica_IO_Running: Yes
+              Replica_SQL_Running: Yes
+    ```
 
-Then you can clean up the replication link on the CCX Primary:
+4. Repeat `SHOW REPLICA STATUS\G` until `Seconds_Behind_Source` is `0`. The CCX primary then has all changes from the Cloud SQL source.
 
-```
-STOP REPLICA;
-RESET REPLICA ALL;
-CHANGE REPLICATION FILTER REPLICATE_IGNORE_DB=();
-```
+## Move your applications
 
-### Troubleshooting
+1. Stop all writes to the Cloud SQL source.
+2. Run `SHOW REPLICA STATUS\G` on the CCX primary until `Seconds_Behind_Source` is `0`.
+3. Stop replication and remove the replication settings and the filter:
 
-If the replication fails to start, verify:
+    ```sql
+    STOP REPLICA;
+    RESET REPLICA ALL;
+    CHANGE REPLICATION FILTER REPLICATE_IGNORE_DB=();
+    ```
 
-- All the steps above have been followed
-- Ensure that the IP address of the CCX Primary is added to the security group used by the GCP Primary instance
-- Ensure that you have the correct IP/FQDN of the GCP Primary instance
-- Ensure that users are created correctly and using the correct password
-- Ensure that the dump is fresh
+4. Point your applications to the CCX datastore.
+
+## Troubleshooting
+
+If replication does not start, check that:
+
+- You followed all the steps above.
+- The **Authorized networks** of the Cloud SQL source include the IP address of the CCX primary.
+- `SOURCE_HOST` is the correct public IP address of the Cloud SQL source.
+- The replication user exists on the Cloud SQL source and the password is correct.
+- The dump is recent, and the Cloud SQL source still has the binary log file from the dump.
+
+`SHOW REPLICA STATUS\G` shows the last error in `Last_IO_Error` and `Last_SQL_Error`.

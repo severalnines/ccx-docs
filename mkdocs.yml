@@ -97,71 +97,85 @@ nav:
       - Changelog: admin/Changelog.md
   - User Guide:
       - Introduction: user/Index.md
-      - Managed Service: user/Managed-Service.md
-      - Faq: user/FAQ.md
-      - How-to Guides:
-          - Deploy A Datastore: user/Howto/Deploy-a-Datastore.md
-          - Datastore Settings: user/Howto/Datastore-settings.md
-          - Config Management: user/Howto/Config-management.md
-          - Scale A Datastore: user/Howto/Scale-a-Datastore.md
-          - Promote A Replica: user/Howto/Promote-a-replica.md
-          - Restore Backup: user/Howto/Restore-backup.md
-          - Create Datastore From Backup: user/Howto/Create-Datastore-From-Backup.md
-          - Export Data: user/Howto/Export-Data.md
-          - Upgrade Lifecycle Mgmt: user/Howto/Upgrade-Lifecycle-mgmt.md
-          - Database User Management: user/Howto/Database-User-management.md
-          - Database Db Management: user/Howto/Database-Db-management.md
-          - Firewall: user/Howto/Firewall.md
-          - Events & Logs: user/Howto/Event-viewer.md
-          - Terraform Provider: user/Howto/Terraform-provider.md
+      - Managed service: user/Managed-Service.md
+      - FAQ: user/FAQ.md
+      - How-to guides:
+          - Deploy a datastore: user/Howto/Deploy-a-Datastore.md
+          - "Trusted sources (firewall)": user/Howto/Firewall.md
+          - Database users: user/Howto/Database-User-management.md
+          - Databases: user/Howto/Database-Db-management.md
+          - Datastore settings: user/Howto/Datastore-settings.md
+          - Parameter groups: user/Howto/Parameter-group.md
+          - Events and audit log: user/Howto/Event-viewer.md
+          - Database logs: user/Howto/Logs-Viewer.md
+          - Prometheus metrics: user/Howto/TLS-for-Metrics.md
+          - Scale a datastore: user/Howto/Scale-a-Datastore.md
+          - Promote a replica: user/Howto/Promote-a-replica.md
+          - Reboot a node: user/Howto/Reboot-a-node.md
+          - Backup and restore: user/Howto/Restore-backup.md
+          - Create a datastore from a backup: user/Howto/Create-Datastore-From-Backup.md
+          - Export data: user/Howto/Export-Data.md
+          - Upgrades and lifecycle: user/Howto/Upgrade-Lifecycle-mgmt.md
+          - Terraform provider: user/Howto/Terraform-provider.md
       - Reference:
-          - Datastore Statuses: user/Reference/Datastore-Statuses.md
+          - Supported databases: user/Reference/Supported-Databases.md
+          - Datastore statuses: user/Reference/Datastore-Statuses.md
+          - Notifications: user/Reference/Notifications.md
           - Glossary: user/Reference/Glossary.md
-          - Supported Databases: user/Reference/Supported-Databases.md
-          - Observability:
+          - Metrics:
               - Introduction: user/Reference/Observability/Metrics/Introduction.md
-              - Mysql And Mariadb: user/Reference/Observability/Metrics/MySQL-and-MariaDB.md
-              - Postgresql: user/Reference/Observability/Metrics/PostgreSQL.md
-              - Redis: user/Reference/Observability/Metrics/Redis.md
               - System: user/Reference/Observability/Metrics/System.md
+              - MySQL and MariaDB: user/Reference/Observability/Metrics/MySQL-and-MariaDB.md
+              - PostgreSQL: user/Reference/Observability/Metrics/PostgreSQL.md
+              - Valkey: user/Reference/Observability/Metrics/Valkey.md
+              - Microsoft SQL Server: user/Reference/Observability/Metrics/SQL-Server.md
+              - "Redis (legacy)": user/Reference/Observability/Metrics/Redis.md
           - Products:
-              - MSSQLServer:
-                  - Overview: user/Reference/Products/MSSQLServer/overview.md
-                  - Backup and Restore: user/Reference/Products/MSSQLServer/backup-restore.md
-                  - Configurations: user/Reference/Products/MSSQLServer/configurations.md
-                  - Limitations: user/Reference/Products/MSSQLServer/limitations.md
-                  - User Management: user/Reference/Products/MSSQLServer/User-Management.md
               - MariaDB:
                   - Overview: user/Reference/Products/MariaDb/overview.md
+                  - Configuration: user/Reference/Products/MariaDb/configuration.md
+                  - Importing data: user/Reference/Products/MariaDb/Importing-Data.md
+                  - TLS connection: user/Reference/Products/MariaDb/TLS-Connection.md
                   - Backup: user/Reference/Products/MariaDb/Backup.md
                   - Restore: user/Reference/Products/MariaDb/restore.md
-                  - Configuration: user/Reference/Products/MariaDb/configuration.md
-                  - Importing Data: user/Reference/Products/MariaDb/Importing-Data.md
-                  - Tsl Connection: user/Reference/Products/MariaDb/TSL-Connection.md
                   - Limitations: user/Reference/Products/MariaDb/limitations.md
               - MySQL:
                   - Overview: user/Reference/Products/MySQL/overview.md
+                  - Configuration: user/Reference/Products/MySQL/configuration.md
+                  - User management: user/Reference/Products/MySQL/User-Management.md
+                  - Importing data: user/Reference/Products/MySQL/Importing-Data.md
+                  - Importing from Google Cloud SQL: user/Reference/Products/MySQL/Importing-Data-from-GCP.md
+                  - Importing from Amazon RDS: user/Reference/Products/MySQL/Importing-Data-from-AWS-RDS.md
+                  - TLS connection: user/Reference/Products/MySQL/TLS-Connection.md
                   - Backup: user/Reference/Products/MySQL/Backup.md
                   - Restore: user/Reference/Products/MySQL/restore.md
-                  - Configuration: user/Reference/Products/MySQL/configuration.md
-                  - Importing Data: user/Reference/Products/MySQL/Importing-Data.md
                   - Limitations: user/Reference/Products/MySQL/limitations.md
-                  - Tsl Connection: user/Reference/Products/MySQL/TSL-Connection.md
-                  - User Management: user/Reference/Products/MySQL/User-Management.md
               - PostgreSQL:
-                  - Backup: user/Reference/Products/PostgreSQL/backup.md
+                  - Overview: user/Reference/Products/PostgreSQL/overview.md
                   - Configuration: user/Reference/Products/PostgreSQL/configuration.md
                   - Extensions: user/Reference/Products/PostgreSQL/extensions.md
-                  - Importing Data: user/Reference/Products/PostgreSQL/Importing-Data.md
-                  - Limitations: user/Reference/Products/PostgreSQL/limitations.md
+                  - Importing data: user/Reference/Products/PostgreSQL/Importing-Data.md
+                  - Backup: user/Reference/Products/PostgreSQL/backup.md
                   - Restore: user/Reference/Products/PostgreSQL/restore.md
-              - Redis:
-                  - Backup: user/Reference/Products/Redis/backup.md
+                  - Limitations: user/Reference/Products/PostgreSQL/limitations.md
+              - Valkey:
+                  - Overview: user/Reference/Products/Valkey/overview.md
+                  - Configuration: user/Reference/Products/Valkey/configuration.md
+                  - User management: user/Reference/Products/Valkey/User-Management.md
+                  - Backup: user/Reference/Products/Valkey/backup.md
+              - Microsoft SQL Server:
+                  - Overview: user/Reference/Products/MSSQLServer/overview.md
+                  - Configuration: user/Reference/Products/MSSQLServer/configurations.md
+                  - User management: user/Reference/Products/MSSQLServer/User-Management.md
+                  - Backup and restore: user/Reference/Products/MSSQLServer/backup-restore.md
+                  - Limitations: user/Reference/Products/MSSQLServer/limitations.md
+              - "Redis (legacy)":
                   - Configuration: user/Reference/Products/Redis/configuration.md
-                  - User Management: user/Reference/Products/Redis/User-Management.md
+                  - User management: user/Reference/Products/Redis/User-Management.md
+                  - Backup: user/Reference/Products/Redis/backup.md
       - Technical:
-          - Api: user/Technical/API.md
-          - Terraform: user/Technical/Terraform.md
+          - API: user/Technical/API.md
+          - MCP server: user/Technical/MCP.md
   - CCX: https://severalnines.com/ccx/
   - Resources: https://severalnines.com/resources/
   - Blog: https://severalnines.com/blog/

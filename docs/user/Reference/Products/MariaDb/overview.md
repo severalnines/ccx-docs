@@ -1,36 +1,41 @@
 # Overview
 
-CCX supports two types of MariaDB clustering:
+CCX offers MariaDB in two configurations:
 
-- MariaDB Replication (Primary-replica configuration)x
-- MariaDB Cluster (Multi-primary configuration)
+- **Primary / Replicas** (shown as **Master / Replicas** in the console): MariaDB replication with one primary and read-only replicas.
+- **Multi-Primary** (shown as **Multi-Master** in the console): MariaDB Cluster (Galera), where every node accepts writes.
 
-For general purpose applications we recommend using MariaDB Replication, and we only recommend to use MariaDB Cluster if you are migrating from an existing application that uses MariaDB Cluster.
+Use Primary / Replicas for general-purpose applications. Use Multi-Primary only if you migrate an application that already runs on MariaDB Cluster.
 
-If you are new to MariaDB Cluster we stronly recommend to read about the [ MariaDB Cluster 10.x limitations](https://mariadb.com/kb/en/mariadb-galera-cluster-known-limitations/) and [MariaDB Cluster Overview](https://mariadb.com/kb/en/what-is-mariadb-galera-cluster/) to understand if your application can benefit from MariaDB Cluster.
+If you are new to MariaDB Cluster, read the [MariaDB Galera Cluster known limitations](https://mariadb.com/docs/galera-cluster/reference/mariadb-galera-cluster-known-limitations) and the [MariaDB Galera Cluster documentation](https://mariadb.com/docs/galera-cluster) first. They help you decide if your application can benefit from it. Every table in a Multi-Primary datastore must have a primary key.
 
-MariaDB Replication uses the standard asynchronous replication based on GTIDs.
+Primary / Replicas uses MariaDB replication based on GTIDs. Replication is semi-synchronous: the primary waits for a replica to acknowledge each transaction, and falls back to asynchronous replication if no replica answers within 10 seconds.
+
+For the MariaDB versions that CCX offers, see [Supported databases](../../Supported-Databases.md).
 
 ## Scaling
 
-Storage and nodes can be scaled online.
+You can scale storage and nodes while the datastore is online. See [Scale a datastore](../../../Howto/Scale-a-Datastore.md).
 
-### Nodes (horizonal)
+### Nodes (horizontal)
 
-- The maximum number of database nodes in a datastore is 5.
-- Multi-primary configuration must contain an odd number of nodes (1, 3 and 5).
+- The node counts you can choose depend on your CCX installation. By default, a datastore has 1, 2 or 3 nodes.
+- A Multi-Primary datastore must have an odd number of nodes. By default, 1 or 3.
 
 ### Nodes (vertical)
 
-A node cannot be scaled vertically currently. To scale to large instance type, then a larger instance must be added and then remove the unwanted smaller instances.
+You cannot change the instance type of an existing node. To move to a larger instance type, add nodes with the larger instance type, then remove the smaller nodes.
 
 ### Storage
 
-- Maximum size depends on the service provider and instance size
-- Volume type cannot currently be changed
+- The maximum storage size depends on the cloud provider and the instance size.
+- You can increase the storage size. You cannot decrease it.
 
-## Further Reading
+## Further reading
 
-- [Limitations of MariaDB](./limitations.md)
-- [Configuration](./configuration.md)
-- [Importing Data](./Importing-Data.md)
+- [Backup](Backup.md)
+- [Restore](restore.md)
+- [Configuration](configuration.md)
+- [Importing data](Importing-Data.md)
+- [TLS connections](TLS-Connection.md)
+- [Limitations](limitations.md)

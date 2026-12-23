@@ -1,187 +1,211 @@
-# Importing Data from Amazon RDS
+# Importing data from Amazon RDS
 
-This procedure describes how to import data from Amazon RDS to a MySQL datastore located in CCX.
+This procedure imports data from Amazon RDS for MySQL into a MySQL datastore in CCX. It loads a dump of the RDS database into the datastore, then keeps the datastore up to date with replication until you move your applications.
 
-- The MySQL Datastore on CCX is referred to as the 'CCX Primary'
-- The RDS Source of the data is referred to as the 'RDS Writer'
+On this page:
 
-Schematically, this is what we will set up:
+- The **RDS source** is the RDS instance that accepts writes, the writer instance in Amazon's terms.
+- The **CCX primary** is the primary node of the CCX datastore you import into.
 
-![sd](../../../images/mysql-rds-to-ccx-replication.png)
+![Replication from the writer instance in Amazon RDS to the primary of a CCX datastore](../../../images/mysql-rds-to-ccx-replication.png)
 
 :::warning
 
-AWS RDS makes it intentionally difficult to migrate away from. Many procedures on the internet, as well as AWS's own procedures, will not work.
+Amazon RDS does not allow `FLUSH TABLES WITH READ LOCK`. `mysqldump --source-data` needs this lock to record the binary log position, so it fails on RDS with an error like this:
 
-The migration we suggest here (and is the only one we know works) requires that the RDS Writer instance be blocked for writes until a mysqldump has been completed. However, AWS RDS blocks operations such as `FLUSH TABLES WITH READ LOCK`:
-`mysqldump: Couldn't execute 'FLUSH TABLES WITH READ LOCK': Access denied for user 'admin'@'%' (using password: YES) (1045)`
-Therefore, the actual applications must be blocked from writing.
+```text
+mysqldump: Couldn't execute 'FLUSH TABLES WITH READ LOCK': Access denied for user 'admin'@'%' (using password: YES) (1045)
+```
 
-Also, some procedures on the internet suggest creating a read-replica. This will not work either, as the AWS RDS Read-replica is crippled and lacks GTID support.
+A plain `mysqldump --single-transaction` works, but it does not record the binary log position. This procedure therefore reads the position by hand, and you must stop writes to the RDS source yourself from the moment you read the position until the dump is complete. Plan for this downtime.
+
+An RDS read replica cannot be used as the source, because it does not support the GTID settings this procedure needs.
 
 :::
 
 :::note
 
-If you don't want to set up replication, you can choose to only apply the following sections:
-
-- Create a database dump file of the RDS Writer
-- Apply the dump file on the CCX replica
+To copy the data without replication, follow only [Create a dump of the RDS source](#create-a-dump-of-the-rds-source) and [Load the dump on the CCX primary](#load-the-dump-on-the-ccx-primary). [Export data or copy it to another datastore](../../../Howto/Export-Data.md) describes the dump options.
 
 :::
 
-Also, practice this a few times before you actually do the migration.
+Practice the procedure a few times before you do the real migration.
 
-## Preparations
+## Prerequisites
 
-- Create a datastore on CCX. Note that you can also replicate from MySQL 8.0 to MySQL 8.4.
-- Get the endpoint of the CCX Primary (under the Nodes section). ![sd](../../../images/ccx-primary.png) The endpoint in our case is `db-9bq15.471ed518-8524-4f37-a3b2-136c68ed3aa6.user-ccx.mydbservice.net`.
-- Get the endpoint of the RDS Writer. In this example, the endpoint is `database-1.cluster-cqc4xehkpymd.eu-north-1.rds.amazonaws.com`
-- Update the Security group on AWS RDS to allow the IP address of the CCX Primary to connect. To get the IP address of the CCX Primary, run:
+- A MySQL datastore in CCX in the **Available** state. The datastore can run a newer MySQL version than the RDS source, for example MySQL 8.4 for an RDS source on MySQL 8.0.
+- The primary host of the datastore and the `ccxadmin` password, from the **Nodes** tab.
+- The endpoint of the RDS source, from the Amazon RDS console.
+- Automated backups are turned on for the RDS source, so that it writes binary logs.
+- The RDS source has `gtid_mode=ON` and `enforce_gtid_consistency=ON`. CCX runs with `gtid_mode=ON`, so replication from a source without GTIDs stops at the first anonymous transaction. If you cannot turn GTIDs on on the RDS source, add `ASSIGN_GTIDS_TO_ANONYMOUS_TRANSACTIONS=LOCAL` to `CHANGE REPLICATION SOURCE TO`.
+  RDS sets `gtid_mode` to `OFF` by default. Change it in the DB parameter group of the RDS source.
+- The security group of the RDS source allows the IP address of the CCX primary on port 3306. To find the IP address, run:
+
+    ```bash
+    dig +short <PRIMARY_HOST>
     ```
-    dig db-9bq15.471ed518-8524-4f37-a3b2-136c68ed3aa6.user-ccx.mydbservice.net
+
+- The host where you run `mysqldump` and `mysql` can connect to both the RDS source and the CCX primary. Add it as a trusted source in the CCX datastore firewall. See [Firewall](../../../Howto/Firewall.md).
+
+## Keep the binary logs on the RDS source
+
+RDS deletes binary logs quickly by default. Keep them long enough for the dump, the load and the start of replication. For example, to keep them for 24 hours, run on the RDS source:
+
+```sql
+CALL mysql.rds_set_configuration('binlog retention hours', 24);
+```
+
+## Create a replication user on the RDS source
+
+Run on the RDS source:
+
+```sql
+CREATE USER 'repluser'@'%' IDENTIFIED BY '<REPL_PASSWORD>';
+GRANT REPLICATION SLAVE, REPLICATION CLIENT ON *.* TO 'repluser'@'%';
+```
+
+## Stop writes to the RDS source
+
+Use one of these methods:
+
+- Stop the applications that write to the RDS source.
+- Set `read_only` to `1` in the DB parameter group of the RDS source. The RDS master user has no `SUPER` privilege, so this blocks writes from all application users.
+
+Keep writes stopped until the dump is complete.
+
+## Read the binary log position
+
+The binary log file and position tell the CCX primary where to start replication. Run on the RDS source:
+
+- MySQL 8.0:
+
+    ```sql
+    SHOW MASTER STATUS\G
     ```
-- Ensure you can connect a MySQL client to both the CCX Primary and the RDS Writer.
 
-## Create a Replication User On the RDS Writer Instance
+- MySQL 8.4 and later:
 
-Create a replication user with sufficient privileges on the RDS Writer.
-In the steps below, we will use `repl` and `replpassword` as the credentials when setting up the replica on CCX.
+    ```sql
+    SHOW BINARY LOG STATUS\G
+    ```
 
-```
-CREATE USER 'repl'@'%' IDENTIFIED BY 'replpassword';
-GRANT REPLICATION SLAVE ON *.* TO  'repluser'@'%'; #mysql 8.0
-GRANT REPLICATION REPLICATION_SLAVE_ADMIN ON *.* TO  'repluser'@'%';
-```
+The output looks like this:
 
-## Block Writes to the RDS Writer Instance
-
-This is the most challenging part. You must ensure your applications cannot write to the Writer instance.
-Unfortunately, AWS RDS blocks operations like `FLUSH TABLES WITH READ LOCK`.
-
-## Create a Consistent Dump
-
-Assuming that writes are now blocked on the RDS Writer Instance, you must get the binary log file and the position of the RDS Writer instance.
-
-### Get the Replication Start Position
-
-The start position (binary log file name and position) is used to tell the replica where to start replicating data from.
-
-```
-MySQL 8.0: SHOW MASTER STATUS\G
-MySQL 8.4 and later: SHOW BINARY LOG STATUS\G
-```
-
-It will output:
-
-```
- *************************** 1. row ***************************
+```text
+*************************** 1. row ***************************
              File: mysql-bin-changelog.000901
          Position: 584
      Binlog_Do_DB:
  Binlog_Ignore_DB:
-Executed_Gtid_Set: 796aacf3-24ed-11f0-949d-0605a27ab4b9:1-876
+Executed_Gtid_Set: 3e11fa47-71ca-11e1-9e33-c80aa9429562:1-876
 1 row in set (0.02 sec)
 ```
 
-Record the `File: mysql-bin-changelog.000901` and the `Position: 584` as they will be used to set up replication.
+Write down the values of `File` and `Position`. You need them to start replication.
 
-### Create the mysqldump
+## Create a dump of the RDS source
 
-Be sure to specify the database you wish to replicate. You must omit any system databases. In this example, we will dump the databases `prod` and `crm`.
+The dump must contain only your application databases. Never include `mysql`, `sys`, `performance_schema` or `information_schema`. In this example, the dump contains the databases `prod` and `crm`:
 
 ```bash
-mysqldump -uadmin -p -hdatabase-1.cluster-cqc4xehkpymd.eu-north-1.rds.amazonaws.com --databases prod crm --triggers --routines --events --set-gtid_purged=OFF --single-transaction  > dump.sql
+mysqldump -h <RDS_ENDPOINT> -u admin -p --databases prod crm --triggers --routines --events \
+  --set-gtid-purged=OFF --single-transaction > dump.sql
 ```
 
-Wait for it to complete.
+`<RDS_ENDPOINT>` is the endpoint of the RDS source. `admin` is the master user of the RDS instance. Use your own if it has another name.
 
-## Unblock Writes to the RDS Writer Instance
+Wait until the dump is complete.
 
-At this stage, it is safe to enable application writes again.
+## Allow writes to the RDS source again
 
-## Load the Dump On the Replica
+Start the applications again, or set `read_only` back to `0` in the DB parameter group of the RDS source. Replication copies the new writes to CCX later.
 
-### Create a Replication Filter On the Replica
+## Load the dump on the CCX primary
 
-The replica filter prevents corruption of the datastore, and we are not interested in changes logged by AWS RDS to mysql.rds* tables anyway. Also add other databases that you do not wish to replicate to the filter.
+1. Remove the `DEFINER` clauses from the dump. Otherwise loading stored procedures, triggers, events and views fails with `ERROR 1227`:
 
-:::note
+    ```bash
+    sed -E '/^(CREATE|\/\*![0-9]+ CREATE\*\/|\/\*![0-9]+ DEFINER=)/ s/ DEFINER=`[^`]*`@`[^`]*`//' dump.sql > dump-nodefiner.sql
+    ```
 
-If the CCX datastore's system tables are corrupted using replication, then the datastore must be recreated.
+2. Create a replication filter on the CCX primary. The filter stops replication from changing the system databases of the datastore. Changes RDS makes to its own `mysql.rds_*` tables are not needed either. Add any other database you do not want to replicate to the list:
+
+    ```sql
+    CHANGE REPLICATION FILTER REPLICATE_IGNORE_DB=(mysql, sys, performance_schema);
+    ```
+
+3. Load the dump:
+
+    ```bash
+    mysql -h <PRIMARY_HOST> -u ccxadmin -p < dump-nodefiner.sql
+    ```
+
+:::danger
+
+If replication changes the system databases of the datastore, the datastore can stop working and you must create it again.
 
 :::
 
-```
-CHANGE REPLICATION FILTER REPLICATE_IGNORE_DB=(mysql, sys, performance_schema);
-```
+## Connect the CCX primary to the RDS source
 
-Important! If your database dump contains stored procedures, triggers, or events, then you must replace DEFINER:
+1. Run on the CCX primary. Use the `File` and `Position` values you wrote down:
 
-```bash
-sed 's/\sDEFINER=`[^`]*`@`[^`]*`//g' -i dump.sql
-```
+    ```sql
+    CHANGE REPLICATION SOURCE TO
+      SOURCE_HOST='<RDS_ENDPOINT>',
+      SOURCE_PORT=3306,
+      SOURCE_USER='repluser',
+      SOURCE_PASSWORD='<REPL_PASSWORD>',
+      SOURCE_SSL=1,
+      SOURCE_LOG_FILE='mysql-bin-changelog.000901',
+      SOURCE_LOG_POS=584;
+    ```
 
-### Apply the Dump File On the CCX Primary:
+2. Start replication:
 
-```bash
-cat dump.sql | mysql -uccxadmin -p -hCCX_PRIMARY
-```
+    ```sql
+    START REPLICA;
+    ```
 
-## Connect the CCX Primary to the RDS Writer Instance
+3. Check the replication status:
 
-The CCX Primary must be instructed to replicate from the RDS Writer. We have the binlog file and position from the earlier step:
+    ```sql
+    SHOW REPLICA STATUS\G
+    ```
 
-- mysql-bin-changelog.000901
-- 584
+4. Check that both threads run:
 
-```
-CHANGE REPLICATION SOURCE TO SOURCE_HOST='database-1.cluster-cqc4xehkpymd.eu-north-1.rds.amazonaws.com', SOURCE_PORT=3306, SOURCE_USER='repl', SOURCE_PASSWORD='replpassword', SOURCE_SSL=1, SOURCE_LOG_FILE='mysql-bin-changelog.000901', SOURCE_LOG_POS=584;
-```
+    ```text
+                 Replica_IO_State: Waiting for source to send event
+                              ...
+               Replica_IO_Running: Yes
+              Replica_SQL_Running: Yes
+    ```
 
-### Start the Replica
+5. Repeat `SHOW REPLICA STATUS\G` until `Seconds_Behind_Source` is `0`. The CCX primary then has all changes from the RDS source.
 
-On the replica, run:
+## Move your applications
 
-```
-START REPLICA;
-```
+1. Stop all writes to the RDS source.
+2. Run `SHOW REPLICA STATUS\G` on the CCX primary until `Seconds_Behind_Source` is `0`.
+3. Stop replication and remove the replication settings and the filter:
 
-followed by:
+    ```sql
+    STOP REPLICA;
+    RESET REPLICA ALL;
+    CHANGE REPLICATION FILTER REPLICATE_IGNORE_DB=();
+    ```
 
-```
-SHOW REPLICA STATUS;
-```
+4. Point your applications to the CCX datastore.
 
-And verify that:
+## Troubleshooting
 
-```
-             Replica_IO_State: Waiting for source to send event
-	            ...
-  	       Replica_IO_Running: Yes
-          Replica_SQL_Running: Yes
-```
+If replication does not start, check that:
 
-### When the Migration is Ready
+- You followed all the steps above.
+- The security group of the RDS source allows the IP address of the CCX primary.
+- `SOURCE_HOST` is the correct endpoint of the RDS source.
+- The replication user exists on the RDS source and the password is correct.
+- The dump is recent, and the RDS source still has the binary log file you wrote down.
 
-At some point, you will need to point your applications to the new datastore. Ensure:
-
-- Prevent writes to the RDS Writer
-- Make sure the CCX Primary has applied all data (use `SHOW REPLICA STATUS`)
-- Connect the applications to the new datastore
-
-```
-STOP REPLICA;
-RESET REPLICA ALL;
-CHANGE REPLICATION FILTER REPLICATE_IGNORE_DB=();
-```
-
-### Troubleshooting
-
-If the replication fails to start, verify:
-
-- All the steps above have been followed
-- Ensure that the IP address of the CCX Primary is added to the security group used by the RDS Writer instance
-- Ensure that you have the correct IP/FQDN of the RDS Writer instance
-- Ensure that users are created correctly and using the correct password
-- Ensure that the dump is fresh
+`SHOW REPLICA STATUS\G` shows the last error in `Last_IO_Error` and `Last_SQL_Error`.

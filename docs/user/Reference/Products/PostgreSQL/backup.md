@@ -1,14 +1,31 @@
 # Backup
 
-Pg_basebackup is used to create backup.
-Also see the section 'Schedule'.
+CCX backs up PostgreSQL datastores with `pg_basebackup`, PostgreSQL's own tool for full physical backups.
 
-CCX backups the Secondary server.
+## How backups are taken
 
-## Backup Storage
+- Each backup is a full copy of the data directory of one node. It contains all databases on the datastore.
+- By default, CCX takes the backup on the primary. To use a replica, edit the backup schedule and set the host to **Auto Select Replica**.
+- Backups are streamed directly to S3 storage. They are not written to the database server's disk first.
 
-Backups are streamed directly to S3 staroge.
+## WAL archiving
+
+All nodes run with `archive_mode=always`, so every node archives its write-ahead log (WAL). CCX uses the archived WAL for point-in-time recovery: it restores a full backup and then replays the WAL up to the time you choose. See [Restore](restore.md).
 
 ## Schedule
 
-The backup schedule can be tuned and backups can be paused
+By default, CCX takes a full backup once a day. The **Backup Schedules** subtab of the **Backups** tab shows the schedule, for example:
+
+| Method | Type | Recurrence |
+|---|---|---|
+| `pg_basebackup` | full | `TZ=UTC 15 1 * * *` (every day at 01:15 UTC) |
+
+The time of day can differ between datastores.
+
+You can change the schedule, pause it, and set how long backups are kept. See [Backup and restore](../../../Howto/Restore-backup.md).
+
+## Related
+
+- [Restore](restore.md)
+- [Create a datastore from a backup](../../../Howto/Create-Datastore-From-Backup.md)
+- [Export data](../../../Howto/Export-Data.md)

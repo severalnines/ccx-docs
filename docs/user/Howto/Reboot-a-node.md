@@ -1,22 +1,41 @@
-# Reboot database node
+# Reboot a node
 
-_Introduced in v.1.51_
+Available from CCX 1.51.
 
-The reboot command is found under the action menu of a databse node, on the Nodes page.
-![Reboot node](../images/reboot.png)
+Rebooting restarts one node of a datastore. Reboot a node when:
 
-Selecting "Reboot" triggers a restart of the chosen replica. Use this option when:
+- a parameter change in the [parameter group](Parameter-group.md) takes effect only after a restart.
+- the node has performance problems that a restart can clear.
 
-- the replica needs to be refreshed due to performance issues
-- for maintenance purposes.
-- For some parameters, any change to the parameter value in a parameter group only takes effect after a reboot.
+## Prerequisites
 
-:::danger
-- Ensure all tasks linked with the node are concluded before initiating a reboot to prevent data loss.
-- Only authorized personnel should perform actions within the administration panel to maintain system integrity.
+- A datastore in the **Available** state.
+- No running job on the datastore, such as a backup or a scaling job. Check the **Events & Logs** tab.
+
+## Reboot a node
+
+1. Open the datastore and go to the **Nodes** tab.
+2. In the row of the node, click **⋯**, then **Reboot**.
+
+    ![Node action menu with Promote Replica and Reboot](../images/reboot.png)
+
+3. Read the warning and click **OK**.
+
+The node restarts. Follow the progress on the **Events & Logs** tab. When the node status is back to **Running** on the **Nodes** tab, the reboot is complete.
+
+:::warning
+
+The node does not accept connections while it restarts. If you reboot the primary, applications cannot write until the primary is back. Reboot replicas one at a time, so that the other nodes keep serving reads.
+
 :::
 
 :::note
-- Please note that rebooting may cause temporary unavailability.
-- In Valkey, the primary may failover to a secondary if the reboot takes more than 30 seconds.
+
+On Valkey, if a reboot of the primary takes more than 30 seconds, Sentinel can fail over to a replica. The rebooted node then comes back as a replica.
+
 :::
+
+## Related
+
+- [Parameter groups](Parameter-group.md)
+- [Promote a replica](Promote-a-replica.md)

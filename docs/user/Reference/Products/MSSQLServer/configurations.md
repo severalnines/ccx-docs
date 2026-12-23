@@ -1,12 +1,23 @@
 # Configuration
 
-## Important default values
+This page describes important SQL Server configuration options on CCX datastores.
 
-### max_connections
+## User connections
 
-- SQL Server has no direct "max connection per GB of RAM" rule. The actual number of user connections allowed depends on the version of SQL Server that you are using, and also the limits of your application(s), and hardware.
-- SQL Server allows a maximum of 32,767 user connections.
-- User connections is a dynamic (self-configuring) option, SQL Server adjusts the maximum number of user connections automatically as needed, up to the maximum value allowable.
-- In most cases, you do not have to change the value for this option. The default is 0, which means that the maximum (32,767) user connections are allowed.
-- To determine the maximum number of user connections that your system allows, you can execute `sp_configure` or query the `sys.configuration` catalog view.
-- For more info: https://learn.microsoft.com/en-us/sql/database-engine/configure-windows/configure-the-user-connections-server-configuration-option?view=sql-server-ver16&viewFallbackFrom=sql-server-ver16.
+SQL Server has no `max_connections` setting. The maximum number of simultaneous user connections is set by the `user connections` server configuration option:
+
+- The default value is `0`. SQL Server then adjusts the number of user connections automatically, up to the maximum of 32,767.
+- In practice, the number of connections is limited by your applications and by the memory of the instance. Each connection uses memory.
+- In most cases, you do not have to change this option.
+
+To see the current value, run:
+
+```sql
+SELECT name, value, value_in_use
+FROM sys.configurations
+WHERE name = 'user connections';
+```
+
+You can also run `EXEC sp_configure 'user connections';`. To see the number of connections that SQL Server allows, run `SELECT @@MAX_CONNECTIONS;`.
+
+For more information, see [Configure the user connections server configuration option](https://learn.microsoft.com/en-us/sql/database-engine/configure-windows/configure-the-user-connections-server-configuration-option) in the Microsoft documentation.

@@ -1,36 +1,44 @@
 # Overview
 
-CCX supports two types of MySQL clustering:
+CCX offers MySQL in two configurations:
 
-- MySQL Replication (Primary-replica configuration)
-- Percona XtraDb Cluster (Multi-primary configuration)
+- **Primary / Replicas** (shown as **Master / Replicas** in the console): MySQL replication with one primary and read-only replicas.
+- **Multi-Primary** (shown as **Multi-Master** in the console): Percona XtraDB Cluster, where every node accepts writes.
 
-For general purpose applications we recommend using MySQL Replication, and we only recommend to use Percona XtraDb Cluster if you are migrating from an existing application that uses Percona XtraDb Cluster.
+Use Primary / Replicas for general-purpose applications. Use Multi-Primary only if you migrate an application that already runs on Percona XtraDB Cluster.
 
-If you are new to Percona XtraDb Cluster we stronly recommend to read about the [Percona XtraDb Cluster limitations](https://docs.percona.com/percona-xtradb-cluster/8.0/limitation.html) and [Percona XtraDb Cluster Overview](https://docs.percona.com/percona-xtradb-cluster/8.0/intro.html) to understand if your application can benefit from Percona XtraDb Cluster.
+If you are new to Percona XtraDB Cluster, read the [Percona XtraDB Cluster limitations](https://docs.percona.com/percona-xtradb-cluster/8.4/limitation.html) and the [Percona XtraDB Cluster overview](https://docs.percona.com/percona-xtradb-cluster/8.4/intro.html) first. They help you decide if your application can benefit from it. Every table in a Multi-Primary datastore must have a primary key.
 
-MySQL Replication uses the standard asynchronous replication based on GTIDs.
+Primary / Replicas uses MySQL replication based on GTIDs. Replication is semi-synchronous: the primary waits for a replica to acknowledge each transaction, and falls back to asynchronous replication if no replica answers within 10 seconds.
+
+For the MySQL versions that CCX offers, see [Supported databases](../../Supported-Databases.md).
 
 ## Scaling
 
-Storage and nodes can be scaled online.
+You can scale storage and nodes while the datastore is online. See [Scale a datastore](../../../Howto/Scale-a-Datastore.md).
 
-### Nodes (horizonal)
+### Nodes (horizontal)
 
-- The maximum number of database nodes in a datastore is 5.
-- Multi-primary configuration must contain an odd number of nodes (1, 3 and 5).
+- The node counts you can choose depend on your CCX installation. By default, a datastore has 1, 2 or 3 nodes.
+- A Multi-Primary datastore must have an odd number of nodes. By default, 1 or 3.
 
 ### Nodes (vertical)
 
-A node cannot be scaled vertically currently. To scale to large instance type, then a larger instance must be added and then remove the unwanted smaller instances.
+You cannot change the instance type of an existing node. To move to a larger instance type, add nodes with the larger instance type, then remove the smaller nodes.
 
 ### Storage
 
-- Maximum size depends on the service provider and instance size
-- Volume type cannot currently be changed
+- The maximum storage size depends on the cloud provider and the instance size.
+- You can increase the storage size. You cannot decrease it.
 
-## Further Reading
+## Further reading
 
-- [Limitations](./limitations.md)
-- [Configuration](./configuration.md)
-- [Importing Data](./Importing-Data.md)
+- [Backup](Backup.md)
+- [Restore](restore.md)
+- [Configuration](configuration.md)
+- [Importing data](Importing-Data.md)
+- [Importing data from Google Cloud SQL](Importing-Data-from-GCP.md)
+- [Importing data from Amazon RDS](Importing-Data-from-AWS-RDS.md)
+- [Limitations](limitations.md)
+- [TLS connections](TLS-Connection.md)
+- [User management](User-Management.md)

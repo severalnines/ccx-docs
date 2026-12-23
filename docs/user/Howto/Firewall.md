@@ -1,78 +1,49 @@
-# Firewall Management
+# Manage trusted sources
 
-This guide explains how to manage trusted sources and open ports within the firewall settings of the CCX platform.
-Only trusted sources are allowed to connect to the datastore.
+Only trusted sources can connect to a datastore. A trusted source is an IP address or a CIDR range. For each trusted source, CCX opens the database port and the ports of the metrics exporters, so that you can connect to the database and scrape its metrics from that source.
 
-A number of ports are open for each trusted source. One port is opened for the database service, but other ports are open for metrics.
-This makes it possible to connect and scrape the database nodes for metrics from a trusted source. The metrics are served using Prometheus exporters.
+## Prerequisites
 
-## List Trusted Sources
+- A datastore in the **Available** state.
+- The IP addresses or CIDR ranges of your clients. The **Firewall** tab shows the address you connect from as **Your IP**.
 
-Trusted sources can be managed from the **Firewall** tab. Only trusted sources are allowed to connect to the datastore. Here you can see:
+## Create a trusted source
 
-- **Source:** View the allowed IP addresses or ranges.
-- **Description:** Review the description of the source for identification.
-- **Actions:** Delete the source by clicking on the red trash icon.
+1. Open the datastore and go to the **Firewall** tab.
+2. Click **Create trusted sources**.
+3. In **Sources**, type a public IP address or CIDR range and press Enter. Repeat for each source you want to add. You can also paste several sources at once, separated by commas or semicolons. An address without a mask gets `/32`. To add the address you are connecting from, select **Your IP** in the list.
+4. Optional: in **Description**, enter a name for the source, for example `Office`.
+5. Click **Create**.
 
-![Trusted Source List](../images/listfirewall.png)
+The source appears in the table on the **Firewall** tab, and clients from that source can connect.
 
-## Adding a Trusted Source
+:::note
 
-To allow connections from a specific IP address or range, you need to create a trusted source.
+Enter the public address that your clients connect from. Private addresses such as `10.0.0.0/8` or `192.168.0.0/16` do not work for a datastore with the **Public** network type. To reach a datastore from a private network, deploy it with the **Private** network type in a VPC. See [Deploy a datastore](Deploy-a-Datastore.md).
 
-**Click on Create Trusted Source:**
+Some special-purpose ranges, such as loopback (`127.0.0.0/8`), link-local (`169.254.0.0/16`), multicast and the documentation ranges used in the examples in these pages (for example `203.0.113.0/24`), are rejected with the message "Cannot use reserved IP ranges".
 
-- A form will appear prompting you to enter the following details:
-  - **Source IP:** Specify the IP address or CIDR range to allow. It is possible to specify a semicolon-separated list of CIDRs. If no CIDR is specified, then /32 is automatically added to the IP address.
-  - **Description:** Add a description to identify the source (e.g., "My office", "Data Center").
+:::
 
-After filling out the details, click **Create** to add the trusted source.
+## List trusted sources and their ports
 
-![Create Trusted Source](../images/createtrustedsource.png)
+1. Go to the **Firewall** tab.
+2. Look at the table. It shows the **Source**, the **Description** and the **Actions** of each trusted source.
+3. Click the arrow next to a source to see its open ports. Each port has a **Port number** and a **Port name**:
+    - `service`: the port of the database, for example `5432` for PostgreSQL.
+    - `node_exporter`: the port of the operating system metrics, `9100`.
+    - The database exporter, for example `postgres_exporter` on `9187` for PostgreSQL. The other databases use `mysqld_exporter`, `mssql_exporter` or `redis_exporter`.
 
-## Viewing and Managing Trusted Sources
+![Firewall tab with an expanded trusted source and its ports](../images/listfirewall.png)
 
-### Managing Open Ports for Each Trusted Source.
+To read the metrics over TLS, see [Scrape datastore metrics with Prometheus](TLS-for-Metrics.md).
 
-**TLS access to exporter metrics are described in this [section](TLS-for-Metrics.md).**
+## Delete a trusted source or a port
 
-Each trusted source can have specific ports opened for services. To manage the ports:
+- To delete a trusted source and all its ports, click the delete icon in the row of the source, then click **OK**.
+- To close one port for a source, expand the source and click the delete icon in the row of the port. The other ports stay open.
 
-1. **Expand a Trusted Source:**
+## Related
 
-    - Click the down arrow beside the source IP to view the open ports.
-
-2. **Port Configuration:**
-
-    - **Port Number:** The number of the open port (e.g., `9100`, `5432`).
-    - **Port Name:** The name of the service associated with the port (e.g., `node_exporter`, `postgres_exporter`, `service`).
-
-   The `service` indicates the listening port of the database server. The ports for the `node_exporter` and `db_exporter` allows you to tap in to observability metrics for the database nodes.
-
-3. **Actions:**
-
-    - **Delete a Port:** Remove a port by clicking the red trash icon next to the port number.
-
-### Example Ports:
-
-- **Port 9100:** `node_exporter`
-- **Port 9187:** `postgres_exporter`
-- **Port 5432:** `service`
-
-  ![Trusted Source List](../images/listfirewall.png)
-
----
-
-### Deleting Trusted Sources and Ports
-
-#### Deleting a Trusted Source:
-
-To remove a trusted source entirely, click on the red trash icon next to the source IP. This will remove the source and all associated ports.
-
-#### Deleting an Individual Port:
-
-To delete a specific port for a trusted source, click on the red trash icon next to the port number. This action will only remove the specific port.
-
----
-
-This documentation covers the basic operations for managing firewall trusted sources and ports within the CCX platform. For further details, refer to the CCX platform's official user manual or support.
+- [Manage database users](Database-User-management.md)
+- [Scrape datastore metrics with Prometheus](TLS-for-Metrics.md)

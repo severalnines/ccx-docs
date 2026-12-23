@@ -1,139 +1,154 @@
 # Importing data
 
-This procedure describes how to import data to a MariaDB datastore located in CCX.
+This procedure imports data from an existing MariaDB server into a MariaDB datastore in CCX. It loads a dump of the source into the datastore, then keeps the datastore up to date with replication until you move your applications.
 
-- The MariaDB Datastore on CCX is denoted as the 'replica'
-- The source of the data is denoted as the 'source'
+On this page:
+
+- The **source** is the MariaDB server you import from.
+- The **CCX primary** is the primary node of the CCX datastore you import into.
 
 :::note
 
-If you do not want to setup replication, then you can chose to only apply the sections:
-
-* Create a database dump file
-* Apply the dumpfile on the replica
+To copy the data without replication, follow only [Create the databases on the datastore](#create-the-databases-on-the-datastore), [Create a dump of the source](#create-a-dump-of-the-source) and [Load the dump on the CCX primary](#load-the-dump-on-the-ccx-primary), and leave out `--master-data`. [Export data or copy it to another datastore](../../../Howto/Export-Data.md) describes this in more detail.
 
 :::
 
-### Limitations of MariaDB
+## Before you start
 
-MariaDB does not offer as fine grained control over privileges as MySQL.
-Nor does it have the same level of replication features.
+MariaDB has less fine-grained privileges and fewer replication features than MySQL. See [Limitations](limitations.md). To keep the system databases of the datastore intact, respect these rules while the import and the replication run:
 
-The following properties must be respected in order to comply with the SLA:
+- Do not create, change or drop users on the source. User changes on the source replicate into the `mysql` database of the datastore and can damage it.
+- Set `binlog_ignore_db` on the source to `mysql`, `performance_schema` and `sys`, so that changes to these databases are not written to the binary log.
 
-* There must be no user management happening on the source, while the data is imported and the replication link is active. This is avoid corruption of the mysql database and possibly other system databases.
-* It is recommended to set `binlog-ignore-db` on the source to 'mysql, performance_schema, and sys' during the data import/sync process.
+## Prerequisites
 
+- A MariaDB datastore in CCX in the **Available** state.
+- Binary logging is turned on on the source, and `server_id` is not `0`.
+- The source accepts connections from the CCX primary on its MariaDB port. Allow the IP address of the CCX primary in the firewall of the source.
+- The source and the host where you run the `mariadb` client are trusted sources in the CCX datastore firewall. See [Firewall](../../../Howto/Firewall.md).
+- The `ccxadmin` password and the primary host of the datastore, from the **Nodes** tab.
 
-### Preparations
+## Create the databases on the datastore
 
-Ensure that the source is configured to act as a replication source.
+`ccxadmin` can only create objects in databases that were created from CCX. For each database you import, create a database with the same name:
 
-* Binary logging is enabled.
-* `server_id` is set to non 0.
+1. Open the datastore and go to the **Databases** tab.
+2. Click **Create new database**.
+3. Enter the name of the database, then create it.
 
-Also, prepare the replica with the databases you wish to replicate from the source to the master:
+See [Database management](../../../Howto/Database-Db-management.md).
 
-* Using the CCX UI, go to Databases, and issue a Create Database for each database that will be replicated.
+## Create a replication user on the source
 
-Ensure the CCX Firewall is updated:
+Run on the source:
 
-* Add the replication source as a Trusted Source in the Firewall section of the CCX UI.
-
-### Create a replication user on the source
-
-Create a replication user with sufficient privileges on the source:
-
-```
-CREATE USER 'repluser'@'%' IDENTIFIED BY '<SECRET>';
+```sql
+CREATE USER 'repluser'@'%' IDENTIFIED BY '<REPL_PASSWORD>';
 GRANT REPLICATION SLAVE ON *.* TO 'repluser'@'%';
 ```
 
-### Prepare the replica to replicate from the source
+## Point the CCX primary to the source
 
-The replica must be instructed to replicate from the source.
-Make sure to change `<SOURCE_IP>`, `<SOURCE_PORT>`, and `<SECRET>`.
-Run the following on the *replica*:
+MariaDB uses `CHANGE MASTER TO` to set the replication source. Run on the CCX primary:
 
+```sql
+CHANGE MASTER TO
+  MASTER_HOST='<SOURCE_HOST>',
+  MASTER_PORT=<SOURCE_PORT>,
+  MASTER_USER='repluser',
+  MASTER_PASSWORD='<REPL_PASSWORD>',
+  MASTER_SSL=1;
 ```
-CHANGE MASTER TO MASTER_HOST=<SOURCE_IP>, MASTER_PORT=<SOURCE_PORT>, MASTER_USER='repluser', MASTER_PASSWORD='<SECRET>', MASTER_SSL=1;
-```
 
-### Create a database dump file of the source
+- `<SOURCE_HOST>`: the IP address or host name of the source.
+- `<SOURCE_PORT>`: the MariaDB port of the source, usually `3306`.
 
-The database dump contains the data that you wish to import into the replica. Only partial dumps are possible. The dump must not contains any mysql or other system databases.
+The binary log file and position are not set here. The dump sets them in a later step.
+
+## Create a dump of the source
 
 :::danger
-The dump must not contains any mysql or other system databases.
+
+The dump must contain only your application databases. Never include `mysql`, `sys`, `performance_schema` or `information_schema`, and do not use `--all-databases`.
+
 :::
 
-On the *source*, issue the following command. Change ADMIN, SECRET and DATABASES:
+Run on a host that can connect to the source:
 
 ```bash
-mysqldump -uADMIN -p<SECRET> --master-data --single-transaction --triggers --routines --events --databases DATABASES > dump.sql`
+mariadb-dump -h <SOURCE_HOST> -u <SOURCE_ADMIN> -p --master-data --single-transaction \
+  --triggers --routines --events --databases <DATABASES> > dump.sql
 ```
 
-If your database dump contains SPROCs, triggers or events, then you must replace DEFINER. This may take a while:
+- `<SOURCE_ADMIN>`: a user on the source with privileges to dump the databases and to read the binary log position.
+- `<DATABASES>`: the databases to import, separated by spaces.
 
-```
-sed 's/\sDEFINER=`[^`]*`@`[^`]*`//g' -i dump.sql
-```
+`--master-data` adds a `CHANGE MASTER TO` statement with the binary log file and position of the dump. When you load the dump, this statement sets the start position for replication.
 
-### Apply the dumpfile on the replica
+If the dump contains stored procedures, triggers, events or views, remove the `DEFINER` clauses. Otherwise the load fails with `ERROR 1227`. This can take a while for a large dump:
 
-```
-cat dump.sql | mysql -uccxadmin -p -h<REPLICA_PRIMARY>
-```
-
-### Start the replica
-
-When starting the replica, set `gtid_strict_mode=0` on the datastore. This disables MariaDB's enforcement of identical GTIDs across all nodes participating in replication. Since the external replication in this setup doesn't use GTID, it's safe to keep this OFF for the duration of the replication.
-
-Once cutover is complete (i.e., this datastore becomes the new primary), set `gtid_strict_mode` back to ON to restore safer GTID-consistent replication across the database nodes going forward.
-
-On the replica do:
-
-```
-SET GLOBAL gtid_strict_mode=0;
-START SLAVE;
+```bash
+sed -E '/^(CREATE|\/\*![0-9]+ CREATE\*\/|\/\*![0-9]+ DEFINER=)/ s/ DEFINER=`[^`]*`@`[^`]*`//' dump.sql > dump-nodefiner.sql
 ```
 
-followed by
+## Load the dump on the CCX primary
 
-```
-SHOW SLAVE STATUS;
-```
-
-And verify that:
-
-```
-              Slave_IO_State: Waiting for source to send event
-	         ...
-  	        Slave_IO_Running: Yes
-           Slave_SQL_Running: Yes
-```	     
-
-Monitor the `Seconds_Behind_Master` value and confirm it eventually reaches 0, indicating the *replica* has caught up with the *source*.
-
-### When the migration is ready
-
-```
-STOP SLAVE;
-RESET SLAVE ALL;
-SET GLOBAL gtid_strict_mode=1;
+```bash
+mariadb -h <PRIMARY_HOST> -u ccxadmin -p < dump-nodefiner.sql
 ```
 
-At this point, you may point the application to this datastore.
+`<PRIMARY_HOST>` is the primary host from the **Nodes** tab. Load `dump.sql` instead if you did not remove `DEFINER` clauses.
 
-### Troubleshooting
+## Start replication
 
-If the replication fails to start then verify:
+This replication link does not use GTIDs. Turn off `gtid_strict_mode` on the datastore while it runs, so that MariaDB does not enforce identical GTIDs across the nodes. Turn it on again after the migration.
 
-* All the steps above has been followed.
-* Ensure that the replication source is added as a Trusted Source in the Firewall section of the CCX UI.
-* Ensure that you have the correct IP/FQDN of the replication source.
-* Ensure that users are created correctly and using the correct password.
-* Ensure that the dump is fresh.
+1. Run on the CCX primary:
 
+    ```sql
+    SET GLOBAL gtid_strict_mode=0;
+    START REPLICA;
+    ```
 
+2. Check the replication status:
 
+    ```sql
+    SHOW REPLICA STATUS\G
+    ```
+
+3. Check that both threads run. MariaDB still uses the `Slave_` and `Master_` names in this output:
+
+    ```text
+                   Slave_IO_State: Waiting for master to send event
+                              ...
+                 Slave_IO_Running: Yes
+                Slave_SQL_Running: Yes
+    ```
+
+4. Repeat `SHOW REPLICA STATUS\G` until `Seconds_Behind_Master` is `0`. The CCX primary then has all changes from the source.
+
+## Move your applications
+
+1. Stop all writes to the source.
+2. Run `SHOW REPLICA STATUS\G` on the CCX primary until `Seconds_Behind_Master` is `0`.
+3. Stop replication, remove the replication settings and turn `gtid_strict_mode` on again:
+
+    ```sql
+    STOP REPLICA;
+    RESET REPLICA ALL;
+    SET GLOBAL gtid_strict_mode=1;
+    ```
+
+4. Point your applications to the CCX datastore.
+
+## Troubleshooting
+
+If replication does not start, check that:
+
+- You followed all the steps above.
+- The source accepts connections from the IP address of the CCX primary.
+- `MASTER_HOST` is the correct IP address or host name of the source.
+- The replication user exists on the source and the password is correct.
+- The dump is recent. If the source no longer has the binary log file from the dump, create a new dump.
+
+`SHOW REPLICA STATUS\G` shows the last error in `Last_IO_Error` and `Last_SQL_Error`.

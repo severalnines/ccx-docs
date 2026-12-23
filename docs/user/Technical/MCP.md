@@ -3,17 +3,17 @@
 CCX ships an [MCP](https://modelcontextprotocol.io) (Model Context Protocol) server, [`@severalnines/ccx-mcp`](https://github.com/severalnines/ccx-mcp), that lets AI assistants such as Claude Code, Claude Desktop, Cursor and Windsurf manage your datastores through the CCX API. Once registered, you can ask the assistant things like:
 
 - "List my datastores"
-- "Create a PostgreSQL cluster on AWS in eu-west-1"
+- "Create a PostgreSQL datastore on AWS in eu-west-1"
 - "Get the connection string for my production database"
-- "Add 10.0.0.0/24 as a trusted source on my cluster"
+- "Add 203.0.113.0/24 as a trusted source on my datastore"
 - "Show me the slowest queries on my database"
-- "Scale my cluster to a medium instance"
+- "Scale my datastore to a medium instance"
 
 The server runs on your machine and talks to CCX with your own credentials. Everything a tool returns, including connection strings and database user names, is passed to the AI assistant and from there to its model provider, so check the assistant's privacy and data-retention settings before asking it for secrets.
 
 ## Credentials
 
-Create OAuth2 client credentials in the CCX UI under **Account > Security**. This is the recommended method. Your account email and password work as well.
+Create OAuth2 client credentials in the CCX UI: open the user menu, click **Account**, go to the **Security** tab and click **Create credentials**. See [Create OAuth2 credentials](../Howto/Terraform-provider.md#create-oauth2-credentials). This is the recommended method. Your account email and password work as well.
 
 ## Installation
 
@@ -29,7 +29,13 @@ claude mcp add ccx \
   -- npx -y @severalnines/ccx-mcp@latest
 ```
 
-The `-e` flags store the values as environment variables of the registered server, so the secret is not part of the server's command line every time it starts. It is still visible in the argument list of this one `claude mcp add` invocation and in your shell history; on a shared machine prefer the JSON configuration below. For password authentication use `-e CCX_USERNAME='you@example.com'` and `-e CCX_PASSWORD='your-password'` instead of the client id and secret (keep the single quotes so shell-special characters in the password are passed through unchanged). Restart Claude Code (or run `/mcp` and reconnect) afterwards.
+The `-e` flags store the values as environment variables of the registered server, so the secret is not part of the server's command line every time it starts.
+
+The secret is still visible in the argument list of this one `claude mcp add` command and in your shell history. On a shared machine, use the JSON configuration below instead.
+
+For password authentication, use `-e CCX_USERNAME='you@example.com'` and `-e CCX_PASSWORD='your-password'` instead of the client ID and secret. Keep the single quotes, so that the shell passes special characters in the password unchanged.
+
+Restart Claude Code, or run `/mcp` and reconnect, afterwards.
 
 ### Other MCP clients
 
@@ -73,4 +79,4 @@ These tools also require an explicit `confirm: true` argument in the tool call. 
 
 See the [project README](https://github.com/severalnines/ccx-mcp#readme) for the full tool reference and troubleshooting tips.
 
-Also see the [Terraform provider](Terraform.md) for infrastructure-as-code management.
+To manage datastores as code, see [Manage datastores with Terraform](../Howto/Terraform-provider.md).

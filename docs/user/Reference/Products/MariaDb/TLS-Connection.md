@@ -1,103 +1,74 @@
-# TLS User Authentication
+# TLS connections
 
-## SSL Modes
+MariaDB datastores in CCX accept encrypted (TLS) connections. This page describes how to connect with TLS from the `mariadb` command-line client, how to require TLS on the server side, and the TLS versions the server accepts.
 
-CCX currently supports connections to MariaDB in two SSL modes:
+The MariaDB client has no `--ssl-mode` option. That option belongs to the MySQL client. The MariaDB client uses these options instead:
 
-1. `REQUIRED`: This mode requires an SSL connection. If a client attempts to connect without SSL, the server rejects the connection.
-2. `VERIFY_CA`: This mode requires an SSL connection and the server must verify the client's certificate against the CA certificates that it has.
+| Option | What it does |
+| --- | --- |
+| `--ssl` | Connect over TLS. |
+| `--ssl-ca=<FILE>` | The CA certificate to check the server certificate against. |
+| `--ssl-verify-server-cert` | Check the server certificate. If the check fails, the client does not connect. |
+| `--disable-ssl-verify-server-cert` | Do not check the server certificate. Needed from MariaDB 11.4 to connect without a CA certificate. |
+| `--skip-ssl` | Do not use TLS. |
 
-### CA Certificate
+:::note
 
-The Certificate Authority (CA) certificate required for `VERIFY_CA` mode can be downloaded from your datastore on CCX using an API call or through the user interface on page `https://{your_ccx_domain}/projects/default/data-stores/{datastore_id}/settings`.
-This certificate is used for the `VERIFY_CA` SSL mode.
+From MariaDB 11.4, the `mariadb` client uses TLS and checks the server certificate by default. Older clients use TLS only if you pass `--ssl` or another TLS option.
 
-### Example Commands
+:::
 
-Here are example commands for connecting to the MySQL server using the two supported SSL modes:
+## Download the CA certificate
 
-1. `REQUIRED` mode:
+You need the CA certificate of the datastore to check the server certificate.
 
-    ```bash
-    mysql --ssl-mode=REQUIRED -u username -p -h hostname
-    ```
+1. Open the datastore and go to the **Settings** tab, then **General**.
+2. Under **Authentication**, click **Download** next to **CA Certificate**.
+3. Save the file on the client host, for example as `ca.pem`.
 
-2. `VERIFY_CA` mode:
+## Connect with TLS
 
-    ```bash
-    mysql --ssl-mode=VERIFY_CA --ssl-ca=ca.pem -u username -p -h hostname
-    ```
+Connect over TLS without checking the server certificate. From MariaDB 11.4, the client checks the certificate by default, so turn the check off explicitly:
+
+```bash
+mariadb --ssl --disable-ssl-verify-server-cert -u <USERNAME> -p -h <DATASTORE_HOST>
+```
+
+Connect over TLS and check the server certificate against the CA certificate:
+
+```bash
+mariadb --ssl --ssl-ca=ca.pem --ssl-verify-server-cert -u <USERNAME> -p -h <DATASTORE_HOST>
+```
+
+`<DATASTORE_HOST>` is the primary or replica host from the **Nodes** tab. `ca.pem` is the CA certificate you downloaded.
+
+To check that a session uses TLS, run:
+
+```sql
+SHOW SESSION STATUS LIKE 'Ssl_cipher';
+```
+
+A non-empty `Value`, for example `TLS_AES_256_GCM_SHA384`, means the connection is encrypted. An empty value means it is not.
 
 ## require_secure_transport
 
-This is a MariaDB setting that governs if connections to the datastore are required to use SSL. You can change this setting in CCX in Settings -> DB Parameters
+The `require_secure_transport` server parameter controls whether the datastore accepts unencrypted connections. To change it, set it in a parameter group and apply the group to the datastore. See [Parameter groups](../../../Howto/Parameter-group.md).
 
-| Scenario                    | Server Parameter Settings        | Description                                                                                                                                                                                                                                                                                                 |
-| --------------------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Disable SSL enforcement** | `require_secure_transport = OFF` | This is the default to support legacy applications. If your legacy application doesn't support encrypted connections, you can disable enforcement of encrypted connections by setting `require_secure_transport=OFF`. However, connections are encrypted unless SSL is disabled on the client. See examples |
-| **Enforce SSL**             | `require_secure_transport = ON`  | This is the recommended configuratuion.                                                                                                                                                                                                                                                                     |
+| Value | Effect |
+| --- | --- |
+| `OFF` | Default. The server accepts unencrypted connections, for legacy applications that do not support TLS. |
+| `ON` | Recommended. The server rejects connections that do not use TLS. |
 
-### Examples
+With `require_secure_transport=ON`, a client that connects with `--skip-ssl` gets an error that contains:
 
-#### ssl-mode=DISABLED and require_secure_transport=OFF
-
-```
-mysql -uccxadmin -p -h...  -P3306 ccxdb --ssl-mode=disabled
-...
-mysql> \s
---------------
-...
-Connection id:		52
-Current database:	ccxdb
-Current user:		ccxadmin@...
-*SSL:			Not in use*
-Current pager:		stdout
-...
-```
-
-#### ssl-mode=PREFERRED and require_secure_transport=OFF
-
-```
-mysql -uccxadmin -p -h...  -P3306 ccxdb --ssl-mode=preferred
-...
-mysql> \s
---------------
-...
-Connection id:		52
-Current database:	ccxdb
-Current user:		ccxadmin@...
-SSL:			Cipher in use is TLS_AES_256_GCM_SHA384
-Current pager:		stdout
-...
-```
-
-#### ssl-mode=DISABLED and require_secure_transport=ON
-
-```
-mysql -uccxadmin -p -h...  -P3306 ccxdb --ssl-mode=disabled
-mysql: [Warning] Using a password on the command line interface can be insecure.
-ERROR 3159 (08004): Connections using insecure transport are prohibited while --require_secure_transport=ON.
-```
-
-#### ssl-mode=PREFERRED|REQUIRED and require_secure_transport=ON
-
-```
-mysql -uccxadmin -p -h...  -P3306 ccxdb --ssl-mode=preferred|required
-mysql> \s
---------------
-...
-Connection id:		52
-Current database:	ccxdb
-Current user:		ccxadmin@...
-SSL:			Cipher in use is TLS_AES_256_GCM_SHA384
-Current pager:		stdout
-...
+```text
+Connections using insecure transport are prohibited while --require_secure_transport=ON.
 ```
 
 ## tls_version
 
-The `tls_version` is set to the following by default:
+The server accepts these TLS versions by default:
 
-| Variable_name | Value           |
-| ------------- | --------------- |
-| tls_version   | TLSv1.2,TLSv1.3 |
+| Parameter | Value |
+| --- | --- |
+| tls_version | TLSv1.2,TLSv1.3 |

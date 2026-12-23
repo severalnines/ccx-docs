@@ -1,16 +1,16 @@
 # Export data or copy it to another datastore
 
-You cannot download CCX backups, and [Create datastore from backup](Create-Datastore-From-Backup.md) only works for the user who created the source datastore. To keep your own copy of the data, or to move it into a datastore owned by another user, make a logical dump with the database's own tools and the `ccxadmin` credentials.
+You cannot download CCX backups, and [Create a datastore from a backup](Create-Datastore-From-Backup.md) only works for the user who created the source datastore. To keep your own copy of the data, or to move it into a datastore owned by another user, make a logical dump with the database's own tools and the `ccxadmin` credentials.
 
 The procedures below cover MySQL, MariaDB, PostgreSQL and Microsoft SQL Server. Valkey is not covered.
 
-## Before you start
+## Prerequisites
 
-- Add the IP address of the host that runs the dump as a Trusted Source in the [firewall](Firewall.md) of the source datastore, and of the target datastore if you load the dump from the same host.
-- Copy the host and the `ccxadmin` password of each datastore from **Nodes > Connection Information**.
+- Add the IP address of the host that runs the dump as a trusted source in the [firewall](Firewall.md) of the source datastore, and of the target datastore if you load the dump from the same host.
+- Copy the host and the `ccxadmin` password of each datastore from the **Nodes** tab, under **Connection information**.
 - Create the target datastore with the same database type and the same or a newer major version.
 - Stop writes to the source before you start. Changes made after the dump starts are not copied.
-- Load the dump into the target's primary (writer) host. Replicas accept only reads.
+- Load the dump into the target's primary host. Replicas accept only reads.
 
 The dump copies your application databases: tables, data, views, routines, triggers and events. Keep in mind:
 
@@ -61,7 +61,7 @@ mysql -h <TARGET_HOST> -uccxadmin -p < dump-nodefiner.sql
 
 ## MariaDB
 
-On MariaDB, `ccxadmin` only has privileges on `ccxdb` and on databases created from CCX. Before loading, create each database other than `ccxdb` on the target from the CCX UI (**Databases > Create Database**). Otherwise the load fails with `ERROR 1044`.
+On MariaDB, `ccxadmin` only has privileges on `ccxdb` and on databases created from CCX. Before loading, create each database other than `ccxdb` on the target on the **Databases** tab of the CCX UI, with **Create new database**. Otherwise the load fails with `ERROR 1044`.
 
 Dump from the source and load into the target:
 
@@ -76,7 +76,7 @@ MariaDB's own `mysqldump` and `mysql` commands also work. Oracle's MySQL `mysqld
 
 ## PostgreSQL
 
-`ccxadmin` is not a superuser. It can only dump objects whose owner is `ccxadmin` or that grant it access. If the owner is another user, such as a user created in the CCX UI, `pg_dump` as `ccxadmin` fails with `permission denied for schema <name>`. In that case, run `pg_dump` as the owner of the objects, or as a user created with the **Superuser** privilege in the CCX UI. Load into the target as `ccxadmin` either way.
+`ccxadmin` is not a superuser. It can only dump objects whose owner is `ccxadmin` or that grant it access. If the owner is another user, such as a user created in the CCX UI, `pg_dump` as `ccxadmin` fails with `permission denied for schema <name>`. In that case, run `pg_dump` as the owner of the objects, or as an admin user created in the CCX UI with **Grant host-level control (PostgreSQL SUPERUSER)**. Load into the target as `ccxadmin` either way.
 
 Dump each database separately. Use `--no-owner --no-privileges`, because roles from the source do not exist on the target, and `--no-publications --no-subscriptions`. These two flags keep logical replication setup out of the dump. Do not use `pg_dumpall`. It copies roles with their passwords, including `ccxadmin`'s. Loading it changes the target's `ccxadmin` password.
 
@@ -130,4 +130,4 @@ The import never changes a server login that already exists on the target. A dat
 ALTER LOGIN appuser WITH PASSWORD = '<NEW_PASSWORD>';
 ```
 
-An Always On datastore replicates only `ccxdb` to the secondary node. See [Limitations](../Reference/Products/MSSQLServer/limitations.md).
+An Always On datastore (shown as **Always On (async commit mode)** in the console) replicates only `ccxdb` to the secondary node. See [Limitations](../Reference/Products/MSSQLServer/limitations.md).

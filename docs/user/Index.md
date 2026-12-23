@@ -1,97 +1,103 @@
 # Introduction
 
-CCX is a comprehensive data management and storage solution that offers a range of features including flexible node configurations, scalable storage options, secure networking, and robust monitoring tools. It supports various deployment types to cater to different scalability and redundancy needs, alongside comprehensive management functions for users, databases, nodes, and firewalls. The CCX project provides a versatile platform for efficient data handling, security, and operational management, making it suitable for a wide array of applications and workloads.
+CCX is a managed database service. You choose a database, a configuration, a cloud and an instance size, and CCX deploys the datastore on virtual machines in that cloud. CCX then runs it for you: it monitors the nodes, takes backups, applies updates and repairs failed nodes. You manage users, databases, firewall rules, scaling and database parameters from the CCX UI, or automate them with Terraform and AI assistants.
 
-## Deployment Solutions
+See [Managed service](Managed-Service.md) for what CCX does for you and what stays your responsibility.
 
-Our deployment solutions offer customizable configurations for various node types, designed to support both dynamic and ephemeral storage requirements across multiple cloud environments. This includes comprehensive support for a wide range of cloud regions and instances, ensuring flexibility and scalability.
+## Supported databases
 
-## Database Support
-
-Our platform is compatible with a diverse array of database types, including:
+You can deploy these databases:
 
 - MariaDB
 - MySQL
 - PostgreSQL
-- Cache 22 (deprecated and will be removed in a future release. It is replaced with Valkey)
-- Valkey 
+- Valkey
 - Microsoft SQL Server
 
+The available versions depend on your CCX provider. See [Supported databases](Reference/Supported-Databases.md).
 
-## Node Configurations
+Redis is a legacy offering. CCX no longer deploys new Redis datastores, and some CCX versions show existing ones under the name Cache 22. Use Valkey for new in-memory datastores.
 
-We provide support for various node configurations to meet your database needs:
+## Configurations
 
-- Replica nodes for MariaDB, MySQL, PostgreSQL, Redis, and Microsoft SQL Server (Single server and Always-On)
-- Galera clusters for MariaDB and MySQL
+Each database offers one or more configurations. You choose the configuration when you deploy the datastore.
 
-## Monitoring and Management
+| Database | Configurations |
+|---|---|
+| MariaDB, MySQL | Primary / Replicas (shown as Master / Replicas in the console), Multi-Primary (Galera, shown as Multi-Master in the console) |
+| PostgreSQL | Streaming Replication |
+| Valkey | Sentinel |
+| Microsoft SQL Server | Always On (one primary and one secondary, shown as Always On (async commit mode) in the console), Single server |
 
-Our platform features advanced monitoring capabilities, offering detailed performance analysis through extensive charts. It enables efficient management of nodes, including:
+A configuration with replicas keeps a copy of the data on more than one node. If the primary fails, CCX promotes a replica to be the new primary (failover). A single-node datastore has no failover.
 
-- Datastore scaling
-- Volume scaling
-- Promote replica to primary
-- Node repair mechanisms
+## Deploy a datastore
 
-## User and Database Administration
+The **Create datastore** wizard takes you through the database, the configuration, the cloud and region, the instance size and storage, and the network. See [Deploy a datastore](Howto/Deploy-a-Datastore.md).
 
-We offer sophisticated tools for managing database users and their permissions, ensuring secure access control.
+To start from the data of another datastore, see [Create a datastore from a backup](Howto/Create-Datastore-From-Backup.md), or copy the data with the database's own tools. See [Export data or copy it to another datastore](Howto/Export-Data.md).
 
-## Network Security
+## Users and databases
 
-Our firewall configuration options are designed to enhance network security, providing robust protection for your data.
+Each datastore starts with the admin user `ccxadmin`. On the **Users** tab you create more database users and see how to connect with them. See [Manage database users](Howto/Database-User-management.md).
 
-## Event Logging
+On MariaDB, MySQL, PostgreSQL and Microsoft SQL Server, you create and drop databases on the **Databases** tab. See [Manage databases](Howto/Database-Db-management.md).
 
-The event viewer tracks and displays a comprehensive history of operations performed on the datastore, enhancing transparency and accountability.
+## Network access
 
-## Backup and Recovery
+A datastore accepts connections only from trusted sources: the IP addresses and CIDR ranges you add on the **Firewall** tab. Add the address of every application host and client before you connect. See [Manage trusted sources](Howto/Firewall.md).
 
-Our backup solutions include:
+## Monitoring, events and logs
 
-- Incremental and full backup options for comprehensive data protection
-- Point-in-time recovery capabilities
-- Automated cloud backup uploads with customizable retention periods
-- Restoration from separate volumes to optimize datastore space utilization
+- The **Monitoring** tab shows system and database charts for each node.
+- The **Query stats** tab shows connections and top queries. It is not available for Valkey.
+- The **Events & Logs** tab lists the jobs that ran on the datastore, the database log files and the audit log. See [View events and the audit log](Howto/Event-viewer.md) and [View database logs](Howto/Logs-Viewer.md).
 
-## Customizable Settings
+To scrape the metrics of a datastore into your own Prometheus, see [Scrape datastore metrics with Prometheus](Howto/TLS-for-Metrics.md).
 
-We offer customizable settings for various operational database parameters, allowing for tailored database management.
+## Scaling and node management
 
-## Account Management
+You can add and remove nodes, change the instance size and increase the storage of a datastore. CCX can also increase the storage automatically when the disk fills up. See [Scale a datastore](Howto/Scale-a-Datastore.md).
 
-Our platform facilitates user account creation and management, streamlining the login and registration process.
+On the **Nodes** tab you can also [promote a replica](Howto/Promote-a-replica.md) to primary and [reboot a node](Howto/Reboot-a-node.md).
 
-## Billing and Payments
+## Backup and restore
 
-Our billing and payment processing tools are designed to simplify financial transactions, including the management of payments and invoices.
+CCX backs up every datastore on a schedule and stores the backups in object storage. You set how many days CCX keeps them, and you can restore a backup on the same datastore or into a new one. On MariaDB, MySQL, PostgreSQL and Microsoft SQL Server you can restore to a point in time. See [Back up and restore a datastore](Howto/Restore-backup.md).
 
-## AI Assistants (MCP)
+## Settings and database parameters
 
-CCX can be managed from AI assistants such as Claude Code, Claude Desktop and Cursor through the `ccx-mcp` MCP server: list, create, scale and monitor your datastores by asking in plain language, using your own CCX credentials. Read more in [MCP server for AI assistants](Technical/MCP.md).
+On the **Settings** tab you rename the datastore, set the maintenance window, turn on automatic storage scaling and choose who receives notifications. See [Change datastore settings](Howto/Datastore-settings.md).
 
-# Feature Matrix
-Each datastore has different features and are suitable for different use cases.
-Below is a feature matrix showing what operational feature is supported on each datastore:
+To change database parameters, create a parameter group and assign it to the datastore. See [Parameter groups](Howto/Parameter-group.md).
 
+## Automation
 
-|           | MySQL | MariaDb | PostgreSQL | Valkey/Cache22 | MS SQLServer<br/> (single server) |  MS SQLServer<br/> (Always-on, std license)|
-|-----------|:-----:|:-------:|:----------:|:-----:|:---------:|:---------:|
-|Scale nodes| Yes | Yes | Yes | Yes | No | No |
-|Scale volume| Yes | Yes | Yes | Yes | Yes | Yes |
-|Upgrade | Yes | Yes | Yes | Yes | Yes | Yes |
-|Promote replica| Yes | Yes | Yes | Yes | Yes | Yes |
-|Configuration management| Yes | Yes | Yes | Yes | No | No |
-| |  |  | |  | |  |  |
-|Backup to S3 | Yes | Yes | Yes | Yes | Yes | Yes |
-|Restore | Yes | Yes | Yes | Yes | Yes | Yes |
-|PITR | Yes | Yes | Yes | No | No | No |
-| |  |  | |  | |  |  |
-| User management&dagger; | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
-| Create databases | Yes | Yes | Yes | Yes | No | No | No |
-| Query monitoring | Yes | Yes | Yes | Yes | No | Yes | Yes |
-| Database growth <br/>(Capacity planning)| Yes | Yes | Yes | Yes | No | Yes | Yes |
+- The [Terraform provider](Howto/Terraform-provider.md) creates and changes datastores, firewall rules and parameter groups as code.
+- The [MCP server for AI assistants](Technical/MCP.md) lets AI assistants such as Claude Code, Claude Desktop and Cursor list, create, scale and monitor your datastores with your own CCX credentials.
+- Both use the CCX API with OAuth2 credentials. See [API](Technical/API.md).
 
-&dagger; : User management features and scope depends on the underlying datastore. There are datastore specific limitations.
+## Feature matrix
 
+The operational features differ per database and configuration:
+
+| Feature | MariaDB | MySQL | PostgreSQL | Valkey | SQL Server<br/>(Single server) | SQL Server<br/>(Always On) |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|
+| Scale nodes | Yes | Yes | Yes | Yes | No | No |
+| Scale storage | Yes | Yes | Yes | No | Yes | Yes |
+| Upgrade | Yes | Yes | Yes | Yes | No | Yes |
+| Promote replica | Yes | Yes | Yes | Yes | No | Yes |
+| Parameter groups | Yes | Yes | Yes | Yes | No | No |
+| Backup to object storage | Yes | Yes | Yes | Yes | Yes | Yes |
+| Restore | Yes | Yes | Yes | Yes | Yes | Yes |
+| Point-in-time recovery | Yes | Yes | Yes | No | Yes&Dagger; | Yes&Dagger; |
+| User management&dagger; | Yes | Yes | Yes | Yes | Yes | Yes |
+| Create databases | Yes | Yes | Yes | No | Yes | Yes |
+| Query monitoring | Yes | Yes | Yes | No | Yes | Yes |
+| Database growth | Yes | Yes | Yes | No | Yes | Yes |
+
+&dagger; The user management features depend on the database. See the user management pages of each database for its limitations.
+
+&Dagger; SQL Server restores to a restore point: a full, differential or log backup. Log backups run every 15 minutes by default. See [SQL Server backup and restore](Reference/Products/MSSQLServer/backup-restore.md).
+
+Valkey keeps its data in memory. Its storage size is fixed at twice the RAM and cannot be scaled. See [Valkey configuration](Reference/Products/Valkey/configuration.md).

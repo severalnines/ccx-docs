@@ -1,72 +1,64 @@
-# Database Management
+# Manage databases
 
-This guide explains how to create, list, and manage databases within the CCX platform for both PostgreSQL and MySQL systems.
-Databases is not a concept in Redis, and in Microsoft SQLServer creating databases is not supported.
+On the **Databases** tab of a MySQL, MariaDB, PostgreSQL or Microsoft SQL Server datastore, you list, create and drop databases. Every datastore has the default database `ccxdb`.
 
+On Microsoft SQL Server, in the Always On configuration, only `ccxdb` is replicated to the secondary. See [Limitations](../Reference/Products/MSSQLServer/limitations.md).
 
-## Listing Existing Databases
+This page does not apply to Valkey.
 
-Once databases are created, you can view the list of databases in the **Databases** tab.
+## Prerequisites
 
-- The **Database Name** column shows the names of the databases.
-- The **Size** column displays the size of the database.
-- The **Tables** column indicates the number of tables within each database.
+- A MySQL, MariaDB, PostgreSQL or Microsoft SQL Server datastore in the **Available** state.
+- On PostgreSQL, the user that will own the database. See [Manage database users](Database-User-management.md).
 
-![List Databases](../images/listdatabasepostgres.png)
+## List databases
 
-- For MySQL, the database list will appear similar, with columns for database name, size, and tables.
+1. Open the datastore and go to the **Databases** tab.
+2. Look at the table. It shows the **Database Name**, the **Size** and the number of **Tables** of each database.
 
-![List MySQL Databases](../images/listdatabases.png)
+![Databases tab with ccxdb and one more database](../images/listdatabasepostgres.png)
 
-## Creating a New Database
+The statistics are approximate. The console updates them about every two hours (the older console: every hour).
 
-To create a new database in the CCX platform:
+## Create a database
 
-:::note
-- **PostgreSQL Database Owner:** When creating a database in PostgreSQL, ensure that a valid user is selected as the owner of the database.
-- **MySQL Database Management:** MySQL database creation does not require specifying an owner, but all other functions (listing, deleting) remain similar.
+1. Go to the **Databases** tab.
+2. Click **Create new database**.
+3. Enter the **Database name**.
+4. On PostgreSQL, select the **Db owner**.
+5. Click **Create**.
+
+![Create new database dialog for PostgreSQL](../images/createdatabasepostgres.png)
+
+The new database appears in the table.
+
+## Drop a database
+
+:::danger
+
+Dropping a database deletes all its data. You cannot undo it, except by [restoring a backup](Restore-backup.md).
+
 :::
 
+1. Go to the **Databases** tab.
+2. In the row of the database, click the delete icon in the **Actions** column.
+3. Click **OK** to confirm.
 
-1. **Navigate to the Databases Tab:**
-   - Click on the **Databases** section from the main dashboard.
+![Drop database confirmation](../images/dropdatabase.png)
 
-2. **Click on Create New Database:**
-   - A form will appear asking for the following details:
-     - **Database Name:** The name of the new database.
-     - **DB Owner:** The user who will own the database (applicable to PostgreSQL).
-
-   ![Create Database](../images/createdatabasepostgres.png)
-
-3. **Submit the Form:**
-   - After filling in the necessary information, click **Create** to create the new database.
-
-4. **MySQL Database Creation:**
-   - For MySQL, the owner field is not required. You only need to specify the database name.
-
-   ![MySQL Create Database](../images/createdatabasemysql.png)
-
-## Dropping a Database
-
-:::note
-- **MySQL/MariaDb Database locks / metadata locks:** The DROP DATABASE will hang if there is a metadata lock on the database or a table/resource in the database. Use `SHOW PROCESSLIST`in the mysql client to identify the lock. Either release the lock, KILL the connection, or wait for the lock to be released.
-:::
-
-To delete or drop a database:
-
-1. **Locate the Database:**
-   - In the **Databases** tab, find the database you want to delete.
-
-2. **Click the Delete Icon:**
-   - Click on the red delete icon next to the database entry.
-   - A confirmation dialog will appear asking if you are sure about dropping the database.
-
-   ![Drop Database](../images/dropdatabase.png)
-
-3. **Confirm Deletion:**
-   - Click **OK** to proceed. **WARNING:** All data in the database will be lost.
+You cannot drop `ccxdb`.
 
 ## Troubleshooting
-### Drop database hangs,  the icon is spinning in the frontend.
-Check if there are locks preventing the database from being deleted. 
-- In MySQL, the DROP DATABASE will hang if there is a metadata lock on the database or a table/resource in the database. Use SHOW PROCESSLIST in the mysql/mariadb client to identify the lock. Either release the lock, KILL the connection, or wait for the lock to be released.
+
+### Drop database does not finish on MySQL or MariaDB
+
+If the delete icon keeps spinning, a metadata lock on the database, or on a table in it, is blocking `DROP DATABASE`.
+
+1. Connect to the primary with the `mysql` or `mariadb` client.
+2. Run `SHOW PROCESSLIST;` to find the session that holds the lock.
+3. Release the lock, or end the session with `KILL <ID>;`, or wait until the lock is released.
+
+## Related
+
+- [Manage database users](Database-User-management.md)
+- [Export data or copy it to another datastore](Export-Data.md)
