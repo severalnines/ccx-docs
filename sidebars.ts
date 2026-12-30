@@ -52,6 +52,10 @@ const sidebars: SidebarsConfig = {
             },
             {
               type: 'doc',
+              id:'admin/Installation/Tutorial-openshift'
+            },
+            {
+              type: 'doc',
               id:'admin/Installation/Multi-region'
             },
             {
