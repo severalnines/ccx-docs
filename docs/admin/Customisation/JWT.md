@@ -13,7 +13,8 @@ The picture below shows the authentication flow:
 A **JWT** contains an associative array with claims about the user and session, and is signed by the issuer with a private key (RSA).
 
 - The `jti` claim is a UUID identifying the session.
-- The `sub` claim uniquely identifies the user. It can be a project id, an org id, a user id, an email address, or any other string that uniquely identifies your end-user.
+- The `sub` claim uniquely identifies the user, e.g. a user ID or an email address.
+- The optional `org` claim lists the organizations the user belongs to, and the user's role in each. See [Organizations](#organizations).
 
 **CCX** verifies JWTs using the corresponding public key (RSA), which is stored in the values file.
 
@@ -48,6 +49,58 @@ The `ssh-keygen -e -m PEM` command above produces a PKCS#1 key (`-----BEGIN RSA 
 | **JWT_PUBLIC_KEY_ID**   | The identifier of the provider, e.g., "MYCLOUD".                                                            |
 | **JWT_PUBLIC_KEY_PEM**  | The public key in PEM format (contents of `ccx.key.pub`).                                                   |
 | **JWT_PUBLIC_KEY_PKIX** | Set to "1" if the key is in PKIX format (`-----BEGIN PUBLIC KEY-----`); leave unset for PKCS#1 (the default from `ssh-keygen -e -m PEM`). |
+| **JWT_LEGACY_SUB_AS_ORG** | Set to "true" if your tokens carry no `org` claim. Each such token then gets one organization named after its `sub`, with role `admin`. Off by default. See [Tokens without an `org` claim](#tokens-without-an-org-claim). |
+
+---
+
+## Organizations
+
+Since 1.59, datastores, VPCs and parameter groups belong to an organization, not to a user. All members of an organization see its resources, within the limits of their role. A JWT sets a user's organizations with the `org` claim:
+
+```json
+{
+  "iss": "MYCLOUD",
+  "sub": "user-1234",
+  "jti": "0b6e2c1e-6f0a-4d47-9a43-1c1f3b0a9c55",
+  "iat": 1767225600,
+  "exp": 1767226500,
+  "org": [
+    { "org_id": "org-a", "name": "Organization A", "role": "admin" },
+    { "org_id": "org-b", "name": "Organization B", "role": "read" }
+  ]
+}
+```
+
+| Field    | Required | Description |
+| -------- | -------- | ----------- |
+| `org_id` | yes      | Your identifier for the organization. |
+| `name`   | no       | The name shown in CCX. |
+| `role`   | no       | `admin`, `dba`, `developer` or `read`. A missing or unrecognized role means `read`. See the [roles table](../../user/Howto/Organizations.md#roles). |
+
+How CCX uses the claim:
+
+- **Organizations are matched per issuer.** The first time CCX sees an `org_id` from an issuer, it creates an organization for it. Every later token from the same issuer with the same `org_id` maps to that organization, so all users who carry it share its datastores. The same `org_id` from two different issuers is two different organizations.
+- **Membership lasts for the session only.** CCX reads the claim at every login and does not store the membership. A changed role, or an organization removed from the claim, takes effect at the user's next login.
+- **Your portal manages membership.** Users who log in with a JWT get no personal organization; their organizations are the ones in the claim. Set [`FE_HIDE_ORG_MANAGEMENT`](Frontend.md#organizations) to hide the organization management screens from them.
+- **A malformed claim rejects the login.** If `org` is not a list, or an entry has no `org_id`, the login fails.
+
+### Tokens without an `org` claim
+
+A user whose token has no `org` claim belongs to no organization, and can't create datastores. If your tokens identify the organization only through `sub`, set `JWT_LEGACY_SUB_AS_ORG`:
+
+```yaml
+ccx:
+  env:
+    JWT_LEGACY_SUB_AS_ORG: "true"
+```
+
+`ccx-users` reads it. For a token whose `org` claim is missing or `null`, CCX then acts as if the token carried `"org": [{"org_id": <sub>, "name": <sub>, "role": "admin"}]`. A token with an empty list (`"org": []`) still gets no organization. The setting applies to every issuer.
+
+Upgrading to 1.59 keeps existing datastores visible: the personal organization of each existing JWT user becomes the organization for its `sub`, which is the one `JWT_LEGACY_SUB_AS_ORG` maps the user to.
+
+### API credentials for organizations
+
+When a JWT user's token carries organizations, OAuth2 credentials (`/api/auth/cred/clients`) are created for an organization, not for the user, and managing them needs the `admin` role in it. When the user has more than one organization, choose one with the `CCX-Owner: org:<id>` header; `GET /api/v2/auth/scopes` lists the IDs. Users with another role get `403 Forbidden`.
 
 ---
 
@@ -218,15 +271,16 @@ The `ccx-session` cookie is set with `Secure; HttpOnly`. What happens next depen
 
 ## Code sample
 
-You can find a sample implementation here: [ccx-jwt-sample on GitHub](https://github.com/severalnines/ccx-jwt-sample).
+You can find a sample implementation here: [ccx-jwt-sample on GitHub](https://github.com/severalnines/ccx-jwt-sample). It is configured with the `-ccx`, `-cloud` and `-keyfile` flags. You enter the user and, optionally, an organization (ID, name and role) in its web form, and it adds them to the `sub` and `org` claims.
 
 ## Examples of JWT Generation
 
-Run the code by setting the params such as `CCX_URL`, `MYCLOUD`, `USERID` and `Private Key`
+Before running the examples below, replace these placeholders in the code:
 
 - `CCX_URL`: E.g ccx.example.com
 - `MYCLOUD` : The name of the cloud provider, example `mydbaas`
-- `USERID`:  Users with the the same `USERID` will see the same datastores. In Openstack e.g, there is a Project ID, if you want all users in a project to see the datastores, then you should set this to the Openstack Project Id.
+- `USERID`: Identifies the user. Use a value unique to the person, such as a user ID.
+- `ORGID`: Identifies the organization in the `org` claim. Users with the same `ORGID` see the same datastores. See [Organizations](#organizations).
 - `Private Key`: The actual private key used to encrypt the token.
 
 ### Go
@@ -287,6 +341,9 @@ func createJWT(issuer, subject string, exp time.Duration, key *rsa.PrivateKey) (
         "jti": uuid.NewString(),
         "iat": now.Unix(),
         "exp": now.Add(exp).Unix(),
+        "org": []map[string]string{
+            {"org_id": "ORGID", "name": "My Organization", "role": "admin"},
+        },
     }
     return jwt.NewWithClaims(jwt.SigningMethodRS256, claims).SignedString(key)
 }
@@ -363,6 +420,9 @@ function createJWT(issuer, subject, expMinutes, key) {
     jti: uuidv4(),
     iat: now,
     exp: now + expMinutes * 60,
+    org: [
+      { org_id: "ORGID", name: "My Organization", role: "admin" },
+    ],
   };
   return jwt.sign(payload, key, { algorithm: 'RS256' });
 }
@@ -455,6 +515,9 @@ function createJWT(
     jti: uuidv4(),
     iat: now,
     exp: now + expMinutes * 60,
+    org: [
+      { org_id: "ORGID", name: "My Organization", role: "admin" },
+    ],
   };
   return jwt.sign(payload, key, { algorithm: 'RS256' });
 }

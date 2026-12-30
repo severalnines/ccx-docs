@@ -19,3 +19,7 @@
 | Status | The last known status of your `Datastore`. For details of the possible statuses, see [here](./Datastore-Statuses.md) | State | Operations |
 | Maintenance | The application of critical security updates to your `Datastore`. These are applied in your `Maintenance Window` which can be configured per `Datastore`. |  | Operations |
 | Monitoring | This is the metrics of the hardware and software for your `Datastore`. These can be accessed in the CCX Dashboard and can be shown per `Node`. For details of the metrics available, see [here](./Observability/Metrics/Introduction.md). |  | Observability |
+| Organization | A group of users that owns `Datastores`, `VPCs` and parameter groups. Every member sees the organization's resources; their `Role` decides what they can change. See [Organizations](../Howto/Organizations.md) |  | Access |
+| Personal organization | The `Organization` every user gets at sign-up. It owns the user's resources by default and has no other members |  | Access |
+| Owner | The `Organization` a resource belongs to. Also, the user who created an `Organization`; the owner can't leave or be removed from it | Owning organization | Access |
+| Role | What a member may do in an `Organization`: `admin`, `dba`, `developer` or `read`. See [Roles](../Howto/Organizations.md#roles) |  | Access |
